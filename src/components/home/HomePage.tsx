@@ -2,6 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { AppFeatures } from "@/components/home/AppFeatures";
+import { Captains } from "@/components/home/captains";
 import { DownloadCta } from "@/components/home/DownloadCta";
 import { Hero } from "@/components/home/Hero";
 import { PaymentMethods } from "@/components/home/PaymentMethods";
@@ -20,6 +21,7 @@ export function HomePage() {
     "classes.sectionLabel": t("classes.sectionLabel"),
     "features.sectionLabel": t("features.sectionLabel"),
     "features.pay.sectionLabel": t("features.items.pay.sectionLabel"),
+    "captains.sectionLabel": t("captains.sectionLabel"),
     "download.sectionLabel": t("download.sectionLabel"),
   } as const;
 
@@ -31,6 +33,7 @@ export function HomePage() {
       <Services />
       <RideClasses />
       <SafetyFeatures />
+      <Captains />
       <PaymentMethods />
       <DownloadCta />
     </>

@@ -8,7 +8,7 @@
   "subtitle": "إجابات سريعة لأكثر الأسئلة اللي توصلنا من عملائنا.",
   "searchPlaceholder": "ابحث عن سؤالك",
   "searchPlaceholderDesktop": "ابحث عن سؤالك، مثل: كود الخصم",
-  "searchButton": "بحث",
+  "searchButton": "ابحث",
   "stats": {
     "questions": "{count} سؤال",
     "sections": "{count} أقسام"

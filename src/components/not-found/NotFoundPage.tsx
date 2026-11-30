@@ -75,6 +75,7 @@ export async function NotFoundPage() {
                 href="/"
                 className="focus-ring inline-flex h-[52px] w-full items-center justify-center gap-2.5 rounded-full bg-forest px-7 text-base font-semibold text-white sm:w-auto"
               >
+                {t("backHome")}
                 <Image
                   src="/assets/icons/arrow.svg"
                   alt=""
@@ -82,7 +83,6 @@ export async function NotFoundPage() {
                   height={18}
                   className="size-[18px] brightness-0 invert ltr:-scale-x-100"
                 />
-                {t("backHome")}
               </Link>
               <Link
                 href="/contact"

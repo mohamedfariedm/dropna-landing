@@ -17,7 +17,7 @@ const categoryOrder: FaqCategory[] = [
   "account",
 ];
 
-/** Visual L→R chip order from Figma; RTL flex places `all` at inline-start. */
+/** RTL inline-start first: الكل → الحجز → الدفع → الأمان → الحساب */
 const chips: Array<FaqCategory | "all"> = [
   "all",
   "booking",
@@ -63,7 +63,7 @@ export function FaqPage() {
     })) ?? [];
 
   return (
-    <div className="bg-[#f7faf5]">
+    <div className="bg-white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
@@ -82,16 +82,25 @@ export function FaqPage() {
         breadcrumbHomeLabel={tNav("home")}
         breadcrumbCurrent={tNav("faq")}
         bottomEnd={
-          <label className="flex h-[52px] w-full items-center gap-3 rounded-2xl bg-white px-4 sm:h-16 sm:px-3">
-            <span className="hidden rounded-full bg-forest px-5 py-3 text-sm font-semibold text-cream sm:inline-flex">
+          <label
+            dir="ltr"
+            className="flex h-[52px] w-full items-center gap-3 overflow-hidden rounded-full bg-white px-4 sm:h-16 sm:gap-3 sm:ps-2 sm:pe-6"
+          >
+            {/* Figma search is physical LTR: lime button left, icon right */}
+            <button
+              type="button"
+              tabIndex={-1}
+              className="hidden h-12 shrink-0 items-center justify-center rounded-full bg-lime px-7 text-[16px] font-semibold leading-none text-[#1f1f1f] sm:inline-flex"
+            >
               {t("searchButton")}
-            </span>
+            </button>
             <input
               type="search"
+              dir="auto"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t("searchPlaceholderDesktop")}
-              className="min-w-0 flex-1 bg-transparent text-base text-[#1f1f1f] outline-none placeholder:text-[#8A9484]"
+              className="min-w-0 flex-1 truncate bg-transparent text-end text-[15px] font-normal leading-[1.5] text-[#1f1f1f] outline-none placeholder:text-[#8A9484] sm:text-base"
               aria-label={t("searchPlaceholder")}
             />
             <SearchIcon />
@@ -99,116 +108,131 @@ export function FaqPage() {
         }
       />
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-10 sm:py-24 lg:px-20">
-        <div className="mb-8 flex justify-start overflow-x-auto pb-1 sm:mb-10">
-          <div className="flex gap-2">
-            {chips.map((key) => (
-              <button
-                key={key}
-                type="button"
-                onClick={() => setFilter(key)}
-                className={cn(
-                  "focus-ring shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition sm:px-[22px] sm:py-3",
-                  filter === key
-                    ? "bg-forest text-cream"
-                    : "bg-white text-[#1f1f1f] ring-1 ring-black/5 hover:bg-forest/5",
-                )}
-              >
-                {t(`filters.${key}`)}
-              </button>
-            ))}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-8 sm:gap-10 sm:px-10 sm:pb-36 sm:pt-24 lg:px-20">
+        <div className="flex justify-start overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex gap-2.5">
+            {chips.map((key) => {
+              const active = filter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setFilter(key)}
+                  className={cn(
+                    "focus-ring shrink-0 rounded-full px-4 py-[9px] text-[14px] leading-[1.4] transition sm:px-[22px] sm:py-3 sm:text-[15px]",
+                    active
+                      ? "bg-forest font-semibold text-white"
+                      : "bg-cream font-medium text-[#1f1f1f] hover:bg-cream/80",
+                  )}
+                >
+                  {t(`filters.${key}`)}
+                </button>
+              );
+            })}
           </div>
         </div>
 
         {/* Accordion first → RTL right; aside second → RTL left */}
-        <div className="flex flex-col gap-10 lg:flex-row lg:gap-16">
-          <div className="min-w-0 flex-1 space-y-12 lg:max-w-[836px]">
+        <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
+          <div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12 lg:max-w-[836px]">
             {groups.length === 0 ? (
-              <p className="text-muted">{t("empty")}</p>
+              <p className="text-[#373737]">{t("empty")}</p>
             ) : (
               groups.map((group) => (
-                <section key={group.category} id={group.category}>
-                  <div className="mb-5 flex items-center justify-end gap-2.5">
-                    <span className="flex h-[22px] min-w-[29px] items-center justify-center rounded-full bg-white px-2 text-[13px] font-semibold text-[#373737] ring-1 ring-black/5">
-                      {group.items.length}
-                    </span>
-                    <h3 className="text-xl font-semibold text-[#1f1f1f] sm:text-[22px] sm:leading-[34px]">
+                <section
+                  key={group.category}
+                  id={group.category}
+                  className="flex flex-col gap-2"
+                >
+                  <div className="flex items-center gap-3 pb-2">
+                    <h3 className="text-[20px] font-bold leading-[1.4] text-[#1f1f1f] sm:text-2xl">
                       {t(`filters.${group.category}`)}
                     </h3>
+                    <span className="inline-flex items-center rounded-full bg-cream px-2.5 py-0.5 font-[family-name:var(--font-body)] text-[13px] font-semibold leading-[1.4] text-[#3f7a22]">
+                      {group.items.length}
+                    </span>
                   </div>
-                  <div className="overflow-hidden rounded-[24px] bg-white">
-                    {group.items.map((item, index) => {
-                      const open = openId === item.id;
-                      return (
-                        <div
-                          key={item.id}
-                          className={cn(
-                            index > 0 && "border-t border-[rgba(34,50,25,0.08)]",
-                            open && "bg-[#e7f3df]",
-                          )}
+
+                  {group.items.map((item, index) => {
+                    const open = openId === item.id;
+                    const isLast = index === group.items.length - 1;
+                    return (
+                      <div
+                        key={item.id}
+                        className={cn(
+                          open
+                            ? "flex flex-col gap-3 rounded-[24px] bg-cream px-4 py-5 sm:px-7 sm:py-[26px]"
+                            : cn(
+                                "px-4 py-5 sm:px-7 sm:py-[22px]",
+                                !isLast &&
+                                  "border-b border-[rgba(34,50,25,0.08)]",
+                              ),
+                        )}
+                      >
+                        <button
+                          type="button"
+                          className="focus-ring flex w-full items-center gap-3 text-start sm:gap-4"
+                          aria-expanded={open}
+                          onClick={() => setOpenId(open ? null : item.id)}
                         >
-                          <button
-                            type="button"
-                            className="focus-ring flex w-full items-center gap-3 px-4 py-5 text-start sm:gap-4 sm:px-7 sm:py-[22px]"
-                            aria-expanded={open}
-                            onClick={() => setOpenId(open ? null : item.id)}
+                          <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.5] text-[#1f1f1f] sm:text-lg">
+                            {item.question[locale]}
+                          </span>
+                          <span
+                            className={cn(
+                              "flex size-9 shrink-0 items-center justify-center rounded-full",
+                              open
+                                ? "bg-forest text-white"
+                                : "bg-cream text-forest",
+                            )}
+                            aria-hidden
                           >
-                            {/* Text first → inline-start (right in RTL); toggle at inline-end (left) — matches Figma */}
-                            <span className="flex-1 text-base font-semibold text-[#1f1f1f] sm:text-lg">
-                              {item.question[locale]}
-                            </span>
-                            <span
-                              className={cn(
-                                "flex size-[30px] shrink-0 items-center justify-center rounded-full sm:size-9",
-                                open
-                                  ? "bg-forest text-cream"
-                                  : "bg-transparent text-forest ring-1 ring-forest/25",
-                              )}
-                              aria-hidden
+                            {open ? <MinusIcon /> : <PlusIcon />}
+                          </span>
+                        </button>
+
+                        <AnimatePresence initial={false}>
+                          {open ? (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: "auto", opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{
+                                duration: 0.28,
+                                ease: [0.22, 1, 0.36, 1],
+                              }}
+                              className="overflow-hidden"
                             >
-                              {open ? <MinusIcon /> : <PlusIcon />}
-                            </span>
-                          </button>
-                          <AnimatePresence initial={false}>
-                            {open ? (
-                              <motion.div
-                                initial={{ height: 0, opacity: 0 }}
-                                animate={{ height: "auto", opacity: 1 }}
-                                exit={{ height: 0, opacity: 0 }}
-                                transition={{
-                                  duration: 0.28,
-                                  ease: [0.22, 1, 0.36, 1],
-                                }}
-                                className="overflow-hidden"
-                              >
-                                <p className="px-4 pb-5 pe-[3.75rem] ps-4 text-[15px] leading-[1.65] text-[#373737] sm:px-7 sm:pb-6 sm:pe-[5.25rem] sm:text-base">
-                                  {item.answer[locale]}
-                                </p>
-                              </motion.div>
-                            ) : null}
-                          </AnimatePresence>
-                        </div>
-                      );
-                    })}
-                  </div>
+                              <p className="pe-12 text-[15px] font-normal leading-[1.8] text-[#373737] sm:pe-[52px] sm:text-[17px]">
+                                {item.answer[locale]}
+                              </p>
+                            </motion.div>
+                          ) : null}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })}
                 </section>
               ))
             )}
           </div>
 
-          <aside className="space-y-4 lg:sticky lg:top-28 lg:w-[380px] lg:shrink-0 lg:self-start">
-            <div className="rounded-[28px] bg-forest p-6 text-cream sm:p-9">
-              <div className="mb-5 flex size-11 items-center justify-center rounded-2xl bg-white/8 sm:size-[52px]">
+          <aside className="flex w-full flex-col gap-4 lg:sticky lg:top-28 lg:w-[380px] lg:shrink-0">
+            <div className="flex flex-col items-start gap-3 overflow-hidden rounded-[24px] bg-forest p-6 text-white sm:gap-4 sm:rounded-[32px] sm:p-9">
+              <div className="flex size-11 items-center justify-center rounded-2xl bg-white/8 sm:size-[52px]">
                 <ChatIcon />
               </div>
-              <h2 className="text-2xl font-semibold sm:text-[28px] sm:leading-[34px]">
+              <h2 className="text-[22px] font-bold leading-[1.4] sm:text-2xl">
                 {t("cta.title")}
               </h2>
-              <p className="mt-3 text-base text-cream/70">{t("cta.subtitle")}</p>
+              <p className="text-[15px] font-normal leading-[1.6] text-white sm:text-base">
+                {t("cta.subtitle")}
+              </p>
               <Link
                 href="/contact"
-                className="focus-ring mt-6 inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-lime px-7 text-base font-semibold text-[#1f1f1f]"
+                className="focus-ring inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-lime px-7 text-base font-semibold leading-none text-[#1f1f1f]"
               >
+                {t("cta.contact")}
                 <Image
                   src="/assets/icons/arrow.svg"
                   alt=""
@@ -216,35 +240,39 @@ export function FaqPage() {
                   height={18}
                   className="size-[18px] ltr:-scale-x-100"
                 />
-                {t("cta.contact")}
               </Link>
             </div>
-            <div className="overflow-hidden rounded-[24px] bg-white">
+
+            <div className="overflow-hidden rounded-[24px] bg-cream px-6 py-2">
               <Link
                 href="/privacy"
-                className="focus-ring flex items-center gap-2 border-b border-[rgba(34,50,25,0.08)] px-6 py-4 text-[#1f1f1f]"
+                className="focus-ring flex items-center gap-2 border-b border-[rgba(34,50,25,0.08)] py-4 text-[#1f1f1f]"
               >
+                <span className="min-w-0 flex-1 text-base font-medium leading-[1.5]">
+                  {tNav("privacy")}
+                </span>
                 <Image
                   src="/assets/icons/arrow.svg"
                   alt=""
                   width={18}
                   height={18}
-                  className="size-[18px] opacity-60 ltr:-scale-x-100"
+                  className="size-[18px] shrink-0 opacity-70 ltr:-scale-x-100"
                 />
-                <span className="flex-1 font-medium">{tNav("privacy")}</span>
               </Link>
               <Link
                 href="/terms"
-                className="focus-ring flex items-center gap-2 px-6 py-4 text-[#1f1f1f]"
+                className="focus-ring flex items-center gap-2 py-4 text-[#1f1f1f]"
               >
+                <span className="min-w-0 flex-1 text-base font-medium leading-[1.5]">
+                  {tNav("terms")}
+                </span>
                 <Image
                   src="/assets/icons/arrow.svg"
                   alt=""
                   width={18}
                   height={18}
-                  className="size-[18px] opacity-60 ltr:-scale-x-100"
+                  className="size-[18px] shrink-0 opacity-70 ltr:-scale-x-100"
                 />
-                <span className="flex-1 font-medium">{tNav("terms")}</span>
               </Link>
             </div>
           </aside>
@@ -256,32 +284,67 @@ export function FaqPage() {
 
 function SearchIcon() {
   return (
-    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden className="shrink-0 text-[#1f1f1f]">
-      <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="1.8" />
-      <path d="M16.5 16.5 21 21" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    <svg
+      width="22"
+      height="22"
+      viewBox="0 0 22 22"
+      fill="none"
+      aria-hidden
+      className="shrink-0"
+    >
+      <circle
+        cx="10"
+        cy="10"
+        r="6.5"
+        stroke="#4B6D37"
+        strokeWidth="2"
+      />
+      <path
+        d="M15 15l4 4"
+        stroke="#4B6D37"
+        strokeWidth="2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 function PlusIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path d="M8 3.5v9M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path
+        d="M9 4v10M4 9h10"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 function MinusIcon() {
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden>
-      <path d="M3.5 8h9" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden>
+      <path
+        d="M4 9h10"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 
 function ChatIcon() {
   return (
-    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden className="text-lime">
+    <svg
+      width="24"
+      height="24"
+      viewBox="0 0 24 24"
+      fill="none"
+      aria-hidden
+      className="text-lime"
+    >
       <path
         d="M5 5.5A2.5 2.5 0 0 1 7.5 3h9A2.5 2.5 0 0 1 19 5.5v7A2.5 2.5 0 0 1 16.5 15H11l-4 4v-4H7.5A2.5 2.5 0 0 1 5 12.5v-7z"
         stroke="currentColor"

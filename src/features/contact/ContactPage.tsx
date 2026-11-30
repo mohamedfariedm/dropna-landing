@@ -13,7 +13,7 @@ import { cn } from "@/lib/utils";
 export function ContactPage() {
   const t = useTranslations("contact");
   const locale = useLocale() as LocaleCode;
-  const { data: settings } = useSettingsQuery(locale); // locale kept for settings query key
+  const { data: settings } = useSettingsQuery(locale);
 
   const email = settings?.supportEmail ?? publicEnv.NEXT_PUBLIC_SUPPORT_EMAIL;
   const social = settings?.socialHandle ?? publicEnv.NEXT_PUBLIC_SOCIAL_HANDLE;
@@ -40,23 +40,23 @@ export function ContactPage() {
         }
       />
 
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-8 sm:px-10 sm:py-24 lg:px-20">
-        {/* Form first → mobile top + RTL desktop inline-start (right) */}
-        <div className="flex flex-col gap-8 lg:flex-row lg:gap-8">
-          <div className="min-w-0 flex-1 rounded-[32px] bg-white p-6 sm:p-12 lg:max-w-[808px]">
-            <h2 className="text-[28px] font-bold leading-[1.3] text-[#1f1f1f] sm:text-[32px]">
-              {t("form.title")}
-            </h2>
-            <p className="mt-2 text-[15px] leading-[1.6] text-[#373737] sm:text-[17px]">
-              {t("form.subtitle")}
-            </p>
-            <div className="mt-8">
-              <ContactForm />
+      <div className="mx-auto w-full max-w-[1440px] overflow-x-clip px-4 pb-16 pt-8 sm:px-10 sm:pb-24 sm:pt-24 lg:px-20">
+        {/* Form first on mobile; desktop: channels 440 + gap 32 + form 808 */}
+        <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-8 lg:flex-row lg:items-start lg:gap-8">
+          <div className="flex w-full min-w-0 flex-1 flex-col gap-5 overflow-hidden rounded-[24px] bg-white p-4 sm:gap-8 sm:rounded-[32px] sm:p-12 lg:max-w-[808px] lg:p-12">
+            <div className="min-w-0 space-y-1.5 sm:space-y-2">
+              <h2 className="text-[24px] font-bold leading-[1.35] text-[#1f1f1f] sm:text-[32px] sm:leading-[1.3]">
+                {t("form.title")}
+              </h2>
+              <p className="text-[15px] font-normal leading-[1.65] text-[#373737] sm:text-[17px] sm:leading-[1.6]">
+                {t("form.subtitle")}
+              </p>
             </div>
+            <ContactForm />
           </div>
 
-          <div className="w-full shrink-0 space-y-4 lg:w-[440px]">
-            <h2 className="text-lg font-semibold text-[#1f1f1f]">
+          <div className="flex w-full min-w-0 shrink-0 flex-col gap-4 lg:w-[440px]">
+            <h2 className="text-[17px] font-semibold leading-[1.4] text-[#1f1f1f] sm:text-[18px]">
               {t("direct.title")}
             </h2>
             <ChannelCard
@@ -89,23 +89,23 @@ export function ContactPage() {
           </div>
         </div>
 
-        <div className="mt-8 rounded-[28px] bg-white px-6 py-8 sm:px-10 sm:py-9">
-          <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
-            <div className="lg:max-w-[220px] lg:text-end">
-              <h2 className="text-2xl font-bold text-[#1f1f1f] sm:text-[28px] sm:leading-[34px]">
+        <div className="mt-4 w-full min-w-0 rounded-[24px] bg-white p-4 sm:mt-8 sm:rounded-[28px] sm:px-10 sm:py-9">
+          <div className="flex w-full min-w-0 flex-col gap-4 sm:gap-6 lg:flex-row lg:items-center lg:justify-between">
+            <div className="min-w-0 lg:max-w-[220px]">
+              <h2 className="text-[22px] font-bold leading-[1.35] text-[#1f1f1f] sm:text-[28px] sm:leading-[34px]">
                 {t("faqTeaser.title")}
               </h2>
-              <p className="mt-2 text-[15px] text-[#373737]">
+              <p className="mt-1.5 text-[15px] font-normal leading-[1.65] text-[#373737] sm:mt-2">
                 {t("faqTeaser.subtitle")}
               </p>
             </div>
 
-            <ul className="flex flex-wrap justify-center gap-2 sm:gap-3">
+            <ul className="flex min-w-0 flex-wrap justify-start gap-2 sm:justify-center sm:gap-3">
               {teaserChips.map((label) => (
-                <li key={label}>
+                <li key={label} className="min-w-0">
                   <Link
                     href="/faq"
-                    className="block rounded-full bg-cream px-4 py-2.5 text-sm text-[#1f1f1f] transition hover:bg-forest/5"
+                    className="block rounded-full bg-cream px-3.5 py-2 text-[14px] font-medium leading-[1.4] text-[#1f1f1f] transition hover:bg-forest/5 sm:px-[18px] sm:py-2.5"
                   >
                     {label}
                   </Link>
@@ -115,8 +115,9 @@ export function ContactPage() {
 
             <Link
               href="/faq"
-              className="focus-ring inline-flex h-[52px] items-center justify-center gap-2 rounded-full bg-lime px-7 text-base font-semibold text-[#1f1f1f]"
+              className="focus-ring inline-flex h-[52px] w-full shrink-0 items-center justify-center gap-2.5 rounded-full border border-[rgba(31,31,31,0.16)] px-7 text-[16px] font-semibold leading-none text-[#1f1f1f] transition hover:bg-cream/60 sm:w-auto"
             >
+              {t("faqTeaser.all")}
               <Image
                 src="/assets/icons/arrow.svg"
                 alt=""
@@ -124,7 +125,6 @@ export function ContactPage() {
                 height={18}
                 className="size-[18px] ltr:-scale-x-100"
               />
-              {t("faqTeaser.all")}
             </Link>
           </div>
         </div>
@@ -150,37 +150,9 @@ function ChannelCard({
 }) {
   const inner = (
     <>
-      <div className="min-w-0 flex-1 space-y-1 text-start">
-        <p
-          className={cn(
-            "text-[15px] font-medium leading-[1.6]",
-            dark ? "text-white" : "text-[#373737]",
-          )}
-        >
-          {title}
-        </p>
-        <p
-          className={cn(
-            "font-semibold leading-[1.5]",
-            dark
-              ? "font-[family-name:var(--font-body)] text-[44px] leading-[1.2] text-lime"
-              : "text-xl text-[#1f1f1f]",
-          )}
-        >
-          {body}
-        </p>
-        <p
-          className={cn(
-            "text-[15px] leading-[1.6]",
-            dark ? "text-white" : "text-[#373737]",
-          )}
-        >
-          {hint}
-        </p>
-      </div>
       <div
         className={cn(
-          "flex size-[44px] shrink-0 items-center justify-center rounded-2xl sm:size-[52px]",
+          "flex size-11 shrink-0 items-center justify-center rounded-[14px] sm:size-[52px] sm:rounded-2xl",
           dark ? "bg-white/8" : "bg-cream",
         )}
       >
@@ -189,14 +161,45 @@ function ChannelCard({
           alt=""
           width={24}
           height={24}
-          className={cn("size-[22px] sm:size-6", dark && "brightness-0 invert")}
+          className={cn(
+            "size-[22px] sm:size-6",
+            dark && icon !== "/assets/icons/phone.svg" && "brightness-0 invert",
+          )}
         />
+      </div>
+      <div className="min-w-0 flex-1 space-y-0.5 text-start sm:space-y-1">
+        <p
+          className={cn(
+            "text-[14px] font-medium leading-[1.6] sm:text-[15px]",
+            dark ? "text-white" : "text-[#373737]",
+          )}
+        >
+          {title}
+        </p>
+        <p
+          className={cn(
+            "break-words font-semibold leading-[1.5]",
+            dark
+              ? "font-[family-name:var(--font-body)] text-[36px] leading-[1.2] text-lime sm:text-[44px]"
+              : "text-[18px] text-[#1f1f1f] sm:text-[20px]",
+          )}
+        >
+          {body}
+        </p>
+        <p
+          className={cn(
+            "text-[14px] font-normal leading-[1.6] sm:text-[15px]",
+            dark ? "text-white" : "text-[#373737]",
+          )}
+        >
+          {hint}
+        </p>
       </div>
     </>
   );
 
   const className = cn(
-    "focus-ring flex items-start gap-4 rounded-[28px] p-5 transition sm:gap-4 sm:p-7",
+    "focus-ring flex w-full min-w-0 items-start gap-3.5 rounded-[22px] p-5 transition sm:gap-4 sm:rounded-[28px] sm:p-7",
     dark ? "bg-forest text-cream" : "bg-white hover:-translate-y-0.5",
   );
 

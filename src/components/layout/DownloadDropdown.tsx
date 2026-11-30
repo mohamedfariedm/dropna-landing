@@ -70,11 +70,11 @@ export function DownloadDropdown() {
             exit={{ opacity: 0, y: -6, scale: 0.97 }}
             transition={{ type: "spring", bounce: 0.2, duration: 0.3 }}
             className={cn(
-              "absolute top-[calc(100%+12px)] z-50 flex w-[304px] flex-col gap-0.5 rounded-3xl border border-[rgba(34,50,25,0.08)] bg-white p-2 shadow-[0_24px_48px_-12px_rgba(22,35,27,0.28),0_2px_6px_rgba(22,35,27,0.08)]",
+              "absolute top-[calc(100%+12px)] z-50 flex w-[304px] flex-col gap-0.5 rounded-3xl border border-[rgba(34,50,25,0.08)] bg-white p-2 shadow-[0_2px_3px_rgba(22,35,27,0.08),0_24px_24px_rgba(22,35,27,0.22)]",
               rtl ? "start-0" : "end-0",
             )}
           >
-            <p className="px-3 pt-2.5 pb-1 text-start font-[family-name:var(--font-display)] text-[12px] leading-[1.4] font-medium text-[rgba(55,55,55,0.6)]">
+            <p className="px-3 pt-2.5 pb-1 text-start font-[family-name:var(--font-display)] text-[12px] leading-[1.5] font-medium text-[#373737]">
               {t("nav.menuCaption")}
             </p>
             <StoreMenuLink
@@ -96,6 +96,16 @@ export function DownloadDropdown() {
   );
 }
 
+/**
+ * Figma Web/Store Link (22075:8708), Light surface — row px 12 / py 10, radius 16, gap 12.
+ * 44px #1f1f1f tile with the 22px white store icon at inline-start, text 12/16 @ lh 1.5,
+ * 18px external arrow at inline-end (mirrored in RTL so it points outward).
+ */
+const MENU_ICON = {
+  apple: { src: "/assets/icons/stores/apple-white.svg", width: 16.0434, height: 20.167, className: "" },
+  play: { src: "/assets/icons/stores/play-white.svg", width: 18.791, height: 18.791, className: "-scale-y-100" },
+} as const;
+
 function StoreMenuLink({
   href,
   title,
@@ -107,6 +117,7 @@ function StoreMenuLink({
   subtitle: string;
   icon: "apple" | "play";
 }) {
+  const glyph = MENU_ICON[icon];
   return (
     <a
       href={href}
@@ -115,33 +126,35 @@ function StoreMenuLink({
       role="menuitem"
       className="focus-ring flex items-center gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-cream"
     >
-      <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#1f1f1f]">
-        <img
-          src={icon === "apple" ? "/assets/home/icons/apple.svg" : "/assets/home/icons/play.svg"}
-          alt=""
-          className={cn(
-            "brightness-0 invert",
-            icon === "apple" ? "h-[22px] w-[18px]" : "size-5",
-          )}
-        />
+      <span className="flex size-11 shrink-0 items-center justify-center overflow-clip rounded-xl bg-[#1f1f1f]">
+        <span className="flex size-[22px] items-center justify-center" aria-hidden>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={glyph.src}
+            alt=""
+            width={glyph.width}
+            height={glyph.height}
+            className={cn("block max-w-none", glyph.className)}
+          />
+        </span>
       </span>
-      <span className="flex min-w-0 flex-1 flex-col text-start">
-        <span className="font-[family-name:var(--font-display)] text-[12px] leading-[1.4] font-normal text-[rgba(55,55,55,0.7)]">
+      <span className="flex min-w-0 flex-1 flex-col items-start whitespace-nowrap text-start leading-[1.5]">
+        <span className="font-[family-name:var(--font-display)] text-[12px] font-normal text-[#373737]">
           {subtitle}
         </span>
-        <span className="font-[family-name:var(--font-display)] text-[16px] leading-[1.3] font-semibold text-[#1f1f1f]">
+        <span className="font-[family-name:var(--font-display)] text-[16px] font-semibold text-[#1f1f1f]">
           {title}
         </span>
       </span>
-      <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden className="shrink-0 opacity-45">
-        <path
-          d="M6 12L12 6M7 6h5v5"
-          stroke="#373737"
-          strokeWidth="1.6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        />
-      </svg>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src="/assets/icons/stores/arrow-up-right.svg"
+        alt=""
+        width={18}
+        height={18}
+        aria-hidden
+        className="block size-[18px] shrink-0 rtl:-scale-x-100"
+      />
     </a>
   );
 }

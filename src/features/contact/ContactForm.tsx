@@ -74,12 +74,17 @@ export function ContactForm() {
     }
   }
 
+  /* Figma Web/Field: 16px Regular, h56, radius 16, px 18 */
   const fieldClass =
-    "focus-ring h-14 w-full rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-[18px] text-base text-[#1f1f1f] outline-none transition placeholder:text-[#8A9484] focus:ring-2 focus:ring-forest/20";
+    "focus-ring h-14 w-full min-w-0 max-w-full rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-4 text-[16px] font-normal leading-[1.6] text-[#1f1f1f] outline-none transition placeholder:text-[#8A9484] focus:ring-2 focus:ring-forest/20 sm:px-[18px]";
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6" noValidate>
-      <div className="grid gap-5 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6">
+    <form
+      onSubmit={onSubmit}
+      className="flex w-full min-w-0 max-w-full flex-col gap-5 sm:gap-6"
+      noValidate
+    >
+      <div className="grid w-full min-w-0 grid-cols-1 gap-[18px] sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6">
         <Field label={t("fullName")} error={errors.fullName}>
           <input
             name="fullName"
@@ -89,16 +94,19 @@ export function ContactForm() {
           />
         </Field>
         <Field label={t("phone")} error={errors.phone}>
-          <div className="flex h-14 items-center gap-2.5 rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-[18px]">
-            <span className="font-[family-name:var(--font-body)] text-base font-semibold text-[#1f1f1f]">
+          <div
+            dir="ltr"
+            className="flex h-14 w-full min-w-0 max-w-full items-center gap-2.5 overflow-hidden rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-4 sm:px-[18px]"
+          >
+            <span className="shrink-0 font-[family-name:var(--font-body)] text-[16px] font-semibold leading-none text-[#1f1f1f]">
               +966
             </span>
-            <span className="h-6 w-px bg-[#dce4d6]" aria-hidden />
+            <span className="h-6 w-px shrink-0 bg-[#dce4d6]" aria-hidden />
             <input
               name="phone"
               inputMode="tel"
               placeholder={t("phonePlaceholder")}
-              className="focus-ring min-w-0 flex-1 border-0 bg-transparent text-base text-[#1f1f1f] outline-none placeholder:text-[#8A9484]"
+              className="focus-ring min-w-0 flex-1 border-0 bg-transparent text-[16px] font-normal leading-[1.6] text-[#1f1f1f] outline-none placeholder:text-[#8A9484]"
             />
           </div>
         </Field>
@@ -109,24 +117,47 @@ export function ContactForm() {
             required
             placeholder={t("emailPlaceholder")}
             className={fieldClass}
+            dir="ltr"
           />
         </Field>
         <Field label={t("inquiryType")} error={errors.inquiryType}>
-          <select
-            name="inquiryType"
-            required
-            className={cn(fieldClass, "appearance-none")}
-            defaultValue=""
-          >
-            <option value="" disabled>
-              {t("inquiryPlaceholder")}
-            </option>
-            {inquiryTypes.map((type) => (
-              <option key={type} value={type}>
-                {t(`inquiryOptions.${type}`)}
+          <div className="relative w-full min-w-0 max-w-full">
+            <select
+              name="inquiryType"
+              required
+              className={cn(fieldClass, "appearance-none pe-11")}
+              defaultValue=""
+            >
+              <option value="" disabled>
+                {t("inquiryPlaceholder")}
               </option>
-            ))}
-          </select>
+              {inquiryTypes.map((type) => (
+                <option key={type} value={type}>
+                  {t(`inquiryOptions.${type}`)}
+                </option>
+              ))}
+            </select>
+            <span
+              className="pointer-events-none absolute inset-y-0 end-3.5 flex items-center sm:end-4"
+              aria-hidden
+            >
+              <svg
+                width="18"
+                height="18"
+                viewBox="0 0 18 18"
+                fill="none"
+                className="text-[#1f1f1f]"
+              >
+                <path
+                  d="M4.5 6.75 9 11.25l4.5-4.5"
+                  stroke="currentColor"
+                  strokeWidth="1.5"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </span>
+          </div>
         </Field>
       </div>
 
@@ -140,14 +171,14 @@ export function ContactForm() {
         />
       </Field>
 
-      <label className="flex items-start gap-3 text-[15px] leading-[1.6] text-[#373737]">
+      <label className="flex w-full min-w-0 items-start gap-3 text-[14px] font-normal leading-[1.65] text-[#373737] sm:items-center sm:text-[15px] sm:leading-[1.6]">
         <input
           type="checkbox"
           name="privacyAccepted"
           required
-          className="mt-0.5 h-[22px] w-[22px] shrink-0 rounded-[7px] border-[1.5px] border-[#b9c6b1]"
+          className="mt-0.5 size-[22px] shrink-0 rounded-[7px] border-[1.5px] border-[#b9c6b1] accent-forest sm:mt-0"
         />
-        <span>
+        <span className="min-w-0 flex-1">
           {locale === "ar" ? (
             <>
               قرأت{" "}
@@ -177,32 +208,32 @@ export function ContactForm() {
         <p className="text-sm text-red-700">{errors.privacyAccepted}</p>
       ) : null}
 
-      <div className="h-px w-full bg-[rgba(34,50,25,0.08)]" />
+      <div className="hidden h-px w-full bg-[rgba(34,50,25,0.08)] sm:block" />
 
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <p className="flex items-center gap-2 text-sm text-[#373737]">
+      <div className="flex w-full min-w-0 flex-col-reverse gap-4 sm:relative sm:min-h-[52px] sm:items-center">
+        <p className="flex items-center justify-center gap-1.5 text-[13px] font-normal leading-[1.4] text-[#373737] sm:absolute sm:left-0 sm:justify-start sm:gap-2 sm:text-[14px]">
           <Image
             src="/assets/icons/lock.svg"
             alt=""
             width={18}
             height={18}
-            className="size-[18px]"
+            className="size-4 shrink-0 sm:size-[18px]"
           />
-          {t("privacyNote")}
+          <span className="min-w-0">{t("privacyNote")}</span>
         </p>
         <button
           type="submit"
           disabled={mutation.isPending}
-          className="focus-ring inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-lime px-7 text-base font-semibold text-[#1f1f1f] transition hover:brightness-95 disabled:opacity-60"
+          className="focus-ring inline-flex h-[52px] w-full shrink-0 items-center justify-center gap-2.5 rounded-full bg-lime px-7 text-[16px] font-semibold leading-none text-[#1f1f1f] transition hover:brightness-95 disabled:opacity-60 sm:absolute sm:right-0 sm:w-auto"
         >
+          {mutation.isPending ? t("submitting") : t("submit")}
           <Image
             src="/assets/icons/arrow.svg"
             alt=""
             width={18}
             height={18}
-            className="size-[18px] ltr:-scale-x-100"
+            className="size-[18px] shrink-0 ltr:-scale-x-100"
           />
-          {mutation.isPending ? t("submitting") : t("submit")}
         </button>
       </div>
 
@@ -230,8 +261,11 @@ function Field({
   children: React.ReactNode;
 }) {
   return (
-    <label className="block space-y-2">
-      <span className="text-sm font-medium text-[#1f1f1f]">{label}</span>
+    <label className="block w-full min-w-0 max-w-full space-y-2">
+      {/* Figma: IBM Plex Medium 14 / 1.6 */}
+      <span className="block text-[14px] font-medium leading-[1.6] text-[#1f1f1f]">
+        {label}
+      </span>
       {children}
       {error ? <span className="block text-xs text-red-700">{error}</span> : null}
     </label>

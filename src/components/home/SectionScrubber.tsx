@@ -18,6 +18,7 @@ const sections = [
   { id: "classes", labelKey: "classes.sectionLabel" },
   { id: "features", labelKey: "features.sectionLabel" },
   { id: "payment", labelKey: "features.pay.sectionLabel" },
+  { id: "captains", labelKey: "captains.sectionLabel" },
   { id: "download", labelKey: "download.sectionLabel" },
 ] as const;
 

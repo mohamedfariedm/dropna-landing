@@ -1,4 +1,5 @@
 import { Link } from "@/i18n/navigation";
+import { cn } from "@/lib/utils";
 
 type EditorialHeroProps = {
   pageIndex: string;
@@ -14,6 +15,7 @@ type EditorialHeroProps = {
 /**
  * Figma “Page hero — Editorial” shared by FAQ / Contact / Privacy / Terms.
  * Desktop: bg #16231B, pad 88/80, H1 136px, lime accent under breadcrumb, divider.
+ * Top row (22220:11733): pageIndex left, breadcrumb right — Current | chevL | Home.
  */
 export function EditorialHero({
   pageIndex,
@@ -29,25 +31,29 @@ export function EditorialHero({
   return (
     <section className="bg-studio text-cream">
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 pb-10 pt-10 sm:gap-9 sm:px-10 sm:pb-[72px] sm:pt-[88px] lg:px-20">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Figma Top row: physical LTR — index left, breadcrumb right */}
+        <div
+          dir="ltr"
+          className="flex flex-wrap items-center justify-between gap-3"
+        >
+          <p className="font-[family-name:var(--font-body)] text-[13px] font-normal leading-none text-white sm:text-[15px]">
+            {pageIndex}
+          </p>
           <nav
-            className="order-1 flex items-center gap-2 text-[13px] sm:text-[15px] ltr:order-2"
+            className="flex items-center gap-2 text-[13px] leading-none sm:text-[15px]"
             aria-label="Breadcrumb"
           >
-            <span className="order-1 font-medium text-[#c3e2b1] ltr:order-3">
+            <span className="font-medium text-[#c3e2b1]">
               {breadcrumbCurrent}
             </span>
             <ChevronIcon />
             <Link
               href="/"
-              className="order-3 text-white transition hover:text-white/80 ltr:order-1"
+              className="font-normal text-white transition hover:text-white/80"
             >
               {breadcrumbHomeLabel}
             </Link>
           </nav>
-          <p className="order-2 font-[family-name:var(--font-body)] text-[13px] font-normal text-white sm:text-[15px] ltr:order-1">
-            {pageIndex}
-          </p>
         </div>
 
         <span
@@ -62,7 +68,12 @@ export function EditorialHero({
         <div className="h-px w-full bg-white/14" />
 
         {(subtitle || endSlot) && (
-          <div className="flex flex-col gap-6 sm:flex-row sm:items-start sm:justify-between">
+          <div
+            className={cn(
+              "flex flex-col gap-6 sm:flex-row sm:justify-between",
+              bottomEnd ? "sm:items-center" : "sm:items-start",
+            )}
+          >
             {subtitle ? (
               <p className="max-w-[620px] text-base leading-[1.6] text-white sm:text-[22px] sm:leading-[1.6]">
                 {subtitle}
@@ -74,7 +85,7 @@ export function EditorialHero({
               <div
                 className={
                   bottomEnd
-                    ? "w-full sm:max-w-[600px]"
+                    ? "w-full shrink-0 sm:max-w-[600px]"
                     : "space-y-1.5 font-[family-name:var(--font-display)] text-[13px] leading-[1.5] text-white sm:text-[15px] sm:text-start"
                 }
               >
@@ -88,6 +99,7 @@ export function EditorialHero({
   );
 }
 
+/** Figma Icon/chevL — points left, opacity 50%. */
 function ChevronIcon() {
   return (
     <svg
@@ -96,11 +108,11 @@ function ChevronIcon() {
       viewBox="0 0 16 16"
       fill="none"
       aria-hidden
-      className="order-2 shrink-0 text-white/50 ltr:rotate-180"
+      className="shrink-0 opacity-50"
     >
       <path
         d="M10 3.5 5.5 8 10 12.5"
-        stroke="currentColor"
+        stroke="white"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"

@@ -101,7 +101,7 @@ export async function Footer() {
 
           <div className="flex flex-col items-start gap-3 text-start">
             <h3 className={columnTitle}>{t("footer.download")}</h3>
-            <StoreButtons variant="footer" />
+            <StoreButtons layout="column" messages="common.footer.stores" />
           </div>
         </div>
 

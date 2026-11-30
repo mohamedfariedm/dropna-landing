@@ -102,6 +102,31 @@
       }
     }
   },
+  "captains": {
+    "eyebrow": "FOR CAPTAINS",
+    "line1": "Earn more.",
+    "line2": "Your way.",
+    "subtitle": "Plans and subscriptions, with or without commission. Plus, create your own trip.",
+    "cta": "Join as a captain",
+    "sectionLabel": "Captains",
+    "items": {
+      "plans": {
+        "label": "FLEXIBLE PLANS",
+        "title": "With commission",
+        "desc": "Choose the plan that suits you and drive on a commission basis."
+      },
+      "subscription": {
+        "label": "SUBSCRIPTION OPTIONS",
+        "title": "No commission",
+        "desc": "Explore commission-free plans and subscriptions. Earn your way."
+      },
+      "create": {
+        "label": "A CAPTAIN FEATURE",
+        "title": "Create a trip",
+        "desc": "Use the create-a-trip feature from the captain app."
+      }
+    }
+  },
   "download": {
     "title": "Your next ride, on your phone.",
     "line1": "Your next ride,",

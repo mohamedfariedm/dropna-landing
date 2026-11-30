@@ -1,194 +1,99 @@
-import { useLocale, useTranslations } from "next-intl";
+import { Inter } from "next/font/google";
+import { useTranslations } from "next-intl";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
-type StoreButtonsProps = {
-  className?: string;
-  variant?: "dark" | "light" | "footer";
-  order?: "apple-first" | "play-first";
-};
+/** Figma Web/Store Badge (21692:3618) sets the store name in Inter Bold. */
+const inter = Inter({ subsets: ["latin"], weight: ["700"], display: "swap" });
 
-function ExternalArrow() {
+export type StoreKind = "apple" | "play";
+
+type StoreMessages = "common.stores" | "common.footer.stores";
+
+/**
+ * Figma icon slots inside a 28×28 "Store Icon" frame:
+ * apple 20.42×25.67 (inset 4.17% / 13.54%), play 23.92×23.92 (inset 7.29%,
+ * rendered with -rotate-180 + -scale-x-100 = vertical flip).
+ */
+const BADGE_ICON = {
+  apple: { src: "/assets/icons/stores/apple.svg", width: 20.4192, height: 25.667, className: "" },
+  play: { src: "/assets/icons/stores/play.svg", width: 23.916, height: 23.916, className: "-scale-y-100" },
+} as const;
+
+export function storeHref(kind: StoreKind) {
   return (
-    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" aria-hidden className="shrink-0">
-      <path
-        d="M6 12L12 6M7 6h5v5"
-        stroke="#FFFFFF"
-        strokeWidth="1.6"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-    </svg>
+    (kind === "apple"
+      ? publicEnv.NEXT_PUBLIC_APP_STORE_URL
+      : publicEnv.NEXT_PUBLIC_PLAY_STORE_URL) || "#"
   );
 }
 
-export function StoreButtons({
-  className,
-  variant = "dark",
-  order = "apple-first",
-}: StoreButtonsProps) {
-  const t = useTranslations(variant === "footer" ? "common.footer.stores" : "common.stores");
-  const rtl = useLocale() === "ar";
-  const isDark = variant === "dark";
-  const isFooter = variant === "footer";
+type StoreBadgeProps = {
+  kind: StoreKind;
+  messages?: StoreMessages;
+  className?: string;
+};
 
-  const base = cn(
-    "focus-ring group inline-flex items-center transition duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[3px]",
-    isDark
-      ? "min-w-[11rem] gap-3 rounded-2xl bg-[#2f3e27] px-4 py-3 text-cream hover:bg-[#3a4d31]"
-      : "h-14 w-[170px] justify-center gap-2.5 rounded-[14px] bg-white px-[18px] text-[#1f1f1f]",
-  );
-
-  const apple = (
-    <a
-      href={publicEnv.NEXT_PUBLIC_APP_STORE_URL || "#"}
-      className={base}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <span className={cn("leading-none", isDark ? "leading-[1.2]" : "text-end")}>
-        <span
-          className={cn(
-            "block",
-            isDark
-              ? "text-[0.7rem] opacity-70"
-              : "font-[family-name:var(--font-display)] text-[11px] leading-[1.2] font-normal",
-          )}
-        >
-          {t("appStorePrefix")}
-        </span>
-        <span
-          className={cn(
-            "block",
-            isDark
-              ? "text-sm font-semibold"
-              : "font-[family-name:var(--font-body)] text-[18px] leading-[1.2] font-bold",
-          )}
-        >
-          {t("appStoreName")}
-        </span>
-      </span>
-      <img
-        src="/assets/home/icons/apple.svg"
-        alt=""
-        className={cn(
-          "shrink-0",
-          isDark ? "h-[22px] w-[18px] brightness-0 invert" : "size-7 object-contain",
-        )}
-      />
-    </a>
-  );
-
-  const play = (
-    <a
-      href={publicEnv.NEXT_PUBLIC_PLAY_STORE_URL || "#"}
-      className={base}
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      <span className={cn("leading-none", isDark ? "leading-[1.2]" : "text-end")}>
-        <span
-          className={cn(
-            "block",
-            isDark
-              ? "text-[0.7rem] opacity-70"
-              : "font-[family-name:var(--font-display)] text-[11px] leading-[1.2] font-normal",
-          )}
-        >
-          {t("playStorePrefix")}
-        </span>
-        <span
-          className={cn(
-            "block",
-            isDark
-              ? "text-sm font-semibold"
-              : "font-[family-name:var(--font-body)] text-[18px] leading-[1.2] font-bold",
-          )}
-        >
-          {t("playStoreName")}
-        </span>
-      </span>
-      <img
-        src="/assets/home/icons/play.svg"
-        alt=""
-        className={cn(
-          "shrink-0",
-          isDark ? "size-[22px] brightness-0 invert" : "size-7 object-contain",
-        )}
-      />
-    </a>
-  );
-
-  if (isFooter) {
-    const footerBadge = (kind: "apple" | "play") => {
-      const isApple = kind === "apple";
-      return (
-        <a
-          key={kind}
-          href={(isApple ? publicEnv.NEXT_PUBLIC_APP_STORE_URL : publicEnv.NEXT_PUBLIC_PLAY_STORE_URL) || "#"}
-          dir={rtl ? "rtl" : "ltr"}
-          className="focus-ring inline-flex h-16 w-[240px] items-center gap-3 rounded-2xl bg-[#2f3e27] px-3 py-2.5 text-white transition duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:bg-[#3a4c30]"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-white/10">
-            <img
-              src={isApple ? "/assets/home/icons/apple.svg" : "/assets/home/icons/play.svg"}
-              alt=""
-              className={cn("brightness-0 invert", isApple ? "h-[22px] w-[18px]" : "size-5")}
-            />
-          </span>
-          <span className="flex min-w-0 flex-1 flex-col items-start text-start">
-            <span className="font-[family-name:var(--font-display)] text-[12px] leading-[16.8px] font-normal text-[rgba(195,226,177,0.85)]">
-              {t(isApple ? "appStorePrefix" : "playStorePrefix")}
-            </span>
-            <span className="font-[family-name:var(--font-display)] text-[16px] leading-[20.8px] font-semibold">
-              {t(isApple ? "appStoreName" : "playStoreName")}
-            </span>
-          </span>
-          <span className="opacity-60">
-            <ExternalArrow />
-          </span>
-        </a>
-      );
-    };
-
-    const footerApple = footerBadge("apple");
-    const footerPlay = footerBadge("play");
-
-    return (
-      <div className={cn("flex flex-col gap-3", className)}>
-        {order === "play-first" ? (
-          <>
-            {footerPlay}
-            {footerApple}
-          </>
-        ) : (
-          <>
-            {footerApple}
-            {footerPlay}
-          </>
-        )}
-      </div>
-    );
-  }
+/**
+ * Figma Web/Store Badge — white, h 56, min-w 170, radius 14, px 18, gap 10.
+ * Icon sits at inline-start (right in AR, left in EN); text 11/18 @ lh 1.2, #1f1f1f.
+ */
+export function StoreBadge({ kind, messages = "common.stores", className }: StoreBadgeProps) {
+  const t = useTranslations(messages);
+  const icon = BADGE_ICON[kind];
+  const isApple = kind === "apple";
 
   return (
-    <div
-      dir={isDark ? undefined : "ltr"}
-      className={cn("flex flex-wrap gap-4", className)}
-    >
-      {order === "play-first" ? (
-        <>
-          {play}
-          {apple}
-        </>
-      ) : (
-        <>
-          {apple}
-          {play}
-        </>
+    <a
+      href={storeHref(kind)}
+      target="_blank"
+      rel="noopener noreferrer"
+      className={cn(
+        "focus-ring inline-flex h-14 min-w-[170px] shrink-0 items-center gap-2.5 rounded-[14px] bg-white px-[18px] text-[#1f1f1f]",
+        "transition duration-[250ms] ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-[3px]",
+        className,
       )}
+    >
+      <span className="flex size-7 shrink-0 items-center justify-center" aria-hidden>
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={icon.src}
+          alt=""
+          width={icon.width}
+          height={icon.height}
+          className={cn("block max-w-none", icon.className)}
+        />
+      </span>
+      <span className="flex flex-col items-start whitespace-nowrap text-start leading-[1.2]">
+        <span className="font-[family-name:var(--font-display)] text-[11px] font-normal">
+          {t(isApple ? "appStorePrefix" : "playStorePrefix")}
+        </span>
+        <span className={cn(inter.className, "text-[18px] font-bold")}>
+          {t(isApple ? "appStoreName" : "playStoreName")}
+        </span>
+      </span>
+    </a>
+  );
+}
+
+type StoreButtonsProps = {
+  className?: string;
+  /** row = home download CTA (Figma 21746:126215), column = footer (22127:9952) */
+  layout?: "row" | "column";
+  messages?: StoreMessages;
+};
+
+export function StoreButtons({ className, layout = "row", messages }: StoreButtonsProps) {
+  return (
+    <div
+      className={cn(
+        "flex",
+        layout === "row" ? "flex-wrap items-center justify-center gap-4" : "flex-col items-start gap-3",
+        className,
+      )}
+    >
+      <StoreBadge kind="apple" messages={messages} />
+      <StoreBadge kind="play" messages={messages} />
     </div>
   );
 }
