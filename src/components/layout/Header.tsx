@@ -1,7 +1,8 @@
 "use client";
 
+import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { DownloadDropdown } from "@/components/layout/DownloadDropdown";
 import { MobileNav } from "@/components/layout/MobileNav";
@@ -27,6 +28,7 @@ export function Header() {
   const locale = useLocale();
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
+  const closeMenu = useCallback(() => setOpen(false), []);
   const [activeId, setActiveId] = useState("home");
   const isScrolled = useSyncExternalStore(
     subscribeScroll,
@@ -58,7 +60,8 @@ export function Header() {
       <header
         className={cn(
           "sticky top-0 z-40 transition-[padding] duration-300",
-          isScrolled ? "py-3" : "pt-3",
+          // Below lg the header stays 68px tall in both states, so content never jumps.
+          isScrolled ? "py-1 lg:py-3" : "lg:pt-3",
         )}
       >
         <div
@@ -66,14 +69,16 @@ export function Header() {
             "mx-auto w-full",
             // Figma: bar is 1280. Scrolled frame adds 80px inset inside 1440.
             isScrolled
-              ? "max-w-[1440px] px-4 sm:px-6 lg:px-20"
-              : "max-w-[1280px] px-4 lg:px-0",
+              ? "max-w-[1440px] px-3 sm:px-6 lg:px-20"
+              : "max-w-[1280px] px-0 sm:px-4 lg:px-0",
           )}
         >
           {/* Figma: Logo | Auto | Links (gap 40) | Auto | Actions (gap 24), pad 24 */}
           <div
             className={cn(
-              "grid h-20 w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center rounded-[20px] px-6 transition-all duration-300",
+              // Figma "Header — Phone" (22129:10337): 68px bar, 20px side padding below lg.
+              "grid w-full grid-cols-[auto_minmax(0,1fr)_auto] items-center rounded-[20px] px-5 transition-all duration-300 lg:h-20 lg:px-6",
+              isScrolled ? "h-[60px] rounded-[18px] px-4" : "h-[68px]",
               isScrolled
                 ? "bg-white shadow-[0_12px_32px_rgba(15,30,10,0.14),0_2px_6px_rgba(15,30,10,0.08)]"
                 : "bg-transparent shadow-none",
@@ -83,12 +88,12 @@ export function Header() {
               href="/"
               className={cn(
                 "focus-ring shrink-0 justify-self-start rounded-full",
-                !isScrolled && "px-4 py-2.5",
+                !isScrolled && "lg:px-4 lg:py-2.5",
               )}
             >
               <Logo
                 variant={isScrolled ? "color" : "white"}
-                className="h-7 w-[150px]"
+                className="h-[21px] w-[112px] lg:h-7 lg:w-[150px]"
               />
             </Link>
 
@@ -119,7 +124,7 @@ export function Header() {
               })}
             </nav>
 
-            <div className="flex shrink-0 items-center justify-self-end gap-6">
+            <div className="flex shrink-0 items-center justify-self-end gap-2 lg:gap-6">
               <Link
                 href={pathname}
                 locale={locale === "ar" ? "en" : "ar"}
@@ -133,25 +138,32 @@ export function Header() {
               <div className="hidden lg:block">
                 <DownloadDropdown />
               </div>
+              {/* Figma Download pill: lime, h40, px16, 14px semibold */}
+              <Link
+                href="/#download"
+                className="focus-ring inline-flex h-10 items-center justify-center whitespace-nowrap rounded-full bg-lime px-4 text-[14px] font-semibold leading-none text-[#1f1f1f] transition-colors hover:bg-[#c3e2b1] lg:hidden"
+              >
+                {t("download")}
+              </Link>
+              {/* Figma Icon tile: 44px round, white, 22px menu icon */}
               <button
                 type="button"
-                className="focus-ring flex h-11 w-11 items-center justify-center rounded-full lg:hidden"
+                className={cn(
+                  "focus-ring flex size-11 shrink-0 items-center justify-center rounded-full transition-colors lg:hidden",
+                  isScrolled ? "bg-cream" : "bg-white",
+                )}
                 aria-label={t("menu")}
                 aria-expanded={open}
+                aria-controls="mobile-menu"
                 onClick={() => setOpen(true)}
               >
-                <span className="flex w-5 flex-col gap-1.5">
-                  <span
-                    className={cn(
-                      "h-[2px] w-full rounded-full",
-                      isScrolled ? "bg-ink" : "bg-white",
-                    )}
-                  />
-                  <span
-                    className={cn(
-                      "h-[2px] w-3.5 self-end rounded-full",
-                      isScrolled ? "bg-ink" : "bg-white",
-                    )}
+                <span className="flex size-[22px] items-center justify-center" aria-hidden>
+                  <Image
+                    src="/assets/icons/menu.svg"
+                    alt=""
+                    width={17}
+                    height={11}
+                    className="block h-[11.17px] w-[16.67px] max-w-none"
                   />
                 </span>
               </button>
@@ -159,7 +171,11 @@ export function Header() {
           </div>
         </div>
       </header>
-      <MobileNav open={open} onClose={() => setOpen(false)} />
+      <MobileNav
+        open={open}
+        onClose={closeMenu}
+        activeId={activeId}
+      />
     </>
   );
 }

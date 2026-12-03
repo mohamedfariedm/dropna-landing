@@ -1,4 +1,4 @@
-import { Link } from "@/i18n/navigation";
+import { SmartLink } from "@/components/ui/SmartLink";
 import { cn } from "@/lib/utils";
 
 type EditorialHeroProps = {
@@ -10,11 +10,13 @@ type EditorialHeroProps = {
   meta?: React.ReactNode;
   /** Slot at inline-end (left in RTL), e.g. FAQ search. */
   bottomEnd?: React.ReactNode;
+  /** Breadcrumb "home" target (CMS `homeUrl`). */
+  homeHref?: string;
 };
 
 /**
  * Figma “Page hero — Editorial” shared by FAQ / Contact / Privacy / Terms.
- * Desktop: bg #16231B, pad 88/80, H1 136px, lime accent under breadcrumb, divider.
+ * Sizes follow the Framer reference: H1 28 / 48 (810+) / 104 (1200+), gaps 20 / 28 / 32.
  * Top row (22220:11733): pageIndex left, breadcrumb right — Current | chevL | Home.
  */
 export function EditorialHero({
@@ -25,43 +27,46 @@ export function EditorialHero({
   breadcrumbHomeLabel,
   meta,
   bottomEnd,
+  homeHref = "/",
 }: EditorialHeroProps) {
   const endSlot = bottomEnd ?? meta;
 
   return (
-    <section className="bg-studio text-cream">
-      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-5 pb-10 pt-10 sm:gap-9 sm:px-10 sm:pb-[72px] sm:pt-[88px] lg:px-20">
+    <section className="-mt-[68px] bg-studio pt-[68px] text-cream lg:-mt-[92px] lg:pt-[92px]">
+      {/* Pulled under the transparent sticky header (68px phone, 92px lg) so the
+          header shows this section's background before any scroll. */}
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-5 px-5 pb-12 pt-10 sm:px-10 lg:px-20 min-[810px]:gap-7 min-[810px]:pb-14 min-[810px]:pt-16 min-[1200px]:gap-8 min-[1200px]:pb-[72px] min-[1200px]:pt-[88px]">
         {/* Figma Top row: physical LTR — index left, breadcrumb right */}
         <div
           dir="ltr"
           className="flex flex-wrap items-center justify-between gap-3"
         >
-          <p className="font-[family-name:var(--font-body)] text-[13px] font-normal leading-none text-white sm:text-[15px]">
+          <p className="font-[family-name:var(--font-body)] text-[15px] font-normal leading-none text-white">
             {pageIndex}
           </p>
           <nav
-            className="flex items-center gap-2 text-[13px] leading-none sm:text-[15px]"
+            className="flex items-center gap-2 text-[14px] leading-none"
             aria-label="Breadcrumb"
           >
             <span className="font-medium text-[#c3e2b1]">
               {breadcrumbCurrent}
             </span>
             <ChevronIcon />
-            <Link
-              href="/"
+            <SmartLink
+              href={homeHref || "/"}
               className="font-normal text-white transition hover:text-white/80"
             >
               {breadcrumbHomeLabel}
-            </Link>
+            </SmartLink>
           </nav>
         </div>
 
         <span
-          className="ml-auto h-1.5 w-12 shrink-0 rounded-[3px] bg-lime sm:h-[6px] sm:w-16"
+          className="ml-auto h-1.5 w-16 shrink-0 rounded-[3px] bg-lime"
           aria-hidden
         />
 
-        <h1 className="w-full text-[2rem] font-bold leading-[1.05] tracking-[-0.02em] text-white sm:text-6xl lg:text-[136px] lg:leading-[1.05] lg:tracking-[-2.72px]">
+        <h1 className="w-full text-[28px] font-bold leading-[1.25] tracking-[-0.02em] text-white min-[810px]:text-[48px] min-[1200px]:text-[104px] min-[1200px]:leading-[1.18]">
           {title}
         </h1>
 
@@ -70,12 +75,17 @@ export function EditorialHero({
         {(subtitle || endSlot) && (
           <div
             className={cn(
-              "flex flex-col gap-6 sm:flex-row sm:justify-between",
-              bottomEnd ? "sm:items-center" : "sm:items-start",
+              "flex flex-col gap-4 min-[1200px]:flex-row min-[1200px]:justify-between",
+              bottomEnd ? "gap-6 min-[1200px]:items-center" : "min-[1200px]:items-start",
             )}
           >
             {subtitle ? (
-              <p className="max-w-[620px] text-base leading-[1.6] text-white sm:text-[22px] sm:leading-[1.6]">
+              <p
+                className={cn(
+                  "text-[15px] leading-[1.6] text-white/80 min-[810px]:text-lg min-[1200px]:max-w-[600px] min-[1200px]:text-xl",
+                  !bottomEnd && "order-2 min-[1200px]:order-none",
+                )}
+              >
                 {subtitle}
               </p>
             ) : (
@@ -85,8 +95,8 @@ export function EditorialHero({
               <div
                 className={
                   bottomEnd
-                    ? "w-full shrink-0 sm:max-w-[600px]"
-                    : "space-y-1.5 font-[family-name:var(--font-display)] text-[13px] leading-[1.5] text-white sm:text-[15px] sm:text-start"
+                    ? "w-full shrink-0 min-[1200px]:max-w-[600px]"
+                    : "space-y-[7px] font-[family-name:var(--font-display)] text-[14px] leading-[1.6] text-white"
                 }
               >
                 {endSlot}

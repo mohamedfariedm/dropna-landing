@@ -1,66 +1,93 @@
 "use client";
 
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { EditorialHero } from "@/components/layout/EditorialHero";
-import { Link } from "@/i18n/navigation";
-import type { FaqCategory, LocaleCode } from "@/lib/api/types";
-import { useFaqQuery } from "@/lib/query/queries/faq";
+import { SmartLink } from "@/components/ui/SmartLink";
+import { getCmsFaq } from "@/lib/cms/api";
+import { filterFaq } from "@/lib/cms/fallbacks";
+import { pick, pickUrl } from "@/lib/cms/helpers";
+import type { CmsLocale, FaqHeaderContent, FaqResult, HelpCardContent } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
-const categoryOrder: FaqCategory[] = [
-  "booking",
-  "payment",
-  "safety",
-  "account",
-];
+type FaqPageProps = {
+  header?: FaqHeaderContent;
+  help?: HelpCardContent;
+  /** Unfiltered questions rendered on the server (first paint + SEO). */
+  initial: FaqResult | null;
+  /** Design questions, shown while the FAQ API has no data or fails. */
+  fallback: FaqResult;
+};
 
-/** RTL inline-start first: الكل → الحجز → الدفع → الأمان → الحساب */
-const chips: Array<FaqCategory | "all"> = [
-  "all",
-  "booking",
-  "payment",
-  "safety",
-  "account",
-];
+/** Debounce for the search box, as recommended by the CMS guide. */
+const SEARCH_DEBOUNCE_MS = 300;
 
-export function FaqPage() {
+export function FaqPage({ header, help, initial, fallback }: FaqPageProps) {
   const t = useTranslations("faq");
   const tNav = useTranslations("common.nav");
-  const locale = useLocale() as LocaleCode;
-  const { data } = useFaqQuery(locale);
-  const [filter, setFilter] = useState<FaqCategory | "all">("all");
-  const [openId, setOpenId] = useState<string | null>("book-ride");
+  const locale = useLocale() as CmsLocale;
+  const [filter, setFilter] = useState<string>("all");
   const [query, setQuery] = useState("");
+  const [search, setSearch] = useState("");
 
-  const normalizedQuery = query.trim().toLowerCase();
+  useEffect(() => {
+    const timer = window.setTimeout(() => setSearch(query.trim()), SEARCH_DEBOUNCE_MS);
+    return () => window.clearTimeout(timer);
+  }, [query]);
 
-  const groups = useMemo(() => {
-    const items = (data?.items ?? []).filter((item) => {
-      if (!normalizedQuery) return true;
-      const hay = `${item.question[locale]} ${item.answer[locale]}`.toLowerCase();
-      return hay.includes(normalizedQuery);
-    });
-    return categoryOrder
-      .map((category) => ({
-        category,
-        items: items.filter((item) => item.category === category),
-      }))
-      .filter((group) => group.items.length > 0)
-      .filter((group) => filter === "all" || group.category === filter);
-  }, [data?.items, filter, locale, normalizedQuery]);
+  /* Search runs on the API (both languages, case-insensitive), never on the client. */
+  const { data, isError } = useQuery({
+    queryKey: ["cms", "faq", locale, search],
+    queryFn: ({ signal }) => getCmsFaq(locale, { q: search }, signal),
+    initialData: search === "" && initial ? initial : undefined,
+    enabled: !!initial?.categories.length,
+    placeholderData: keepPreviousData,
+    staleTime: 60_000,
+  });
 
-  const jsonLd =
-    data?.items.map((item) => ({
+  /* Backend has no questions (or is down): use the design's FAQ until it does. */
+  const backendEmpty = !initial?.categories.length;
+  const useDesign = backendEmpty || isError;
+  const categories = useDesign
+    ? filterFaq(fallback, search).categories
+    : (data?.categories ?? []);
+  const shown = useDesign ? fallback : initial!;
+  const [openId, setOpenId] = useState<string | null>(
+    shown.categories[0]?.questions[0]?.id ?? null,
+  );
+
+  /* Chips are "All" + the categories the API returned; a chip narrows the list. */
+  const groups =
+    filter === "all" ? categories : categories.filter((category) => category.id === filter);
+
+  const noResults = isError ? t("empty") : pick(header?.noResults, t("empty"));
+
+  const jsonLd = shown.categories.flatMap((category) =>
+    category.questions.map((item) => ({
       "@type": "Question",
-      name: item.question[locale],
+      name: item.question,
       acceptedAnswer: {
         "@type": "Answer",
-        text: item.answer[locale],
+        text: item.answer,
       },
-    })) ?? [];
+    })),
+  );
+
+  const fallbackLinks = [
+    { label: tNav("privacy"), url: "/privacy" },
+    { label: tNav("terms"), url: "/terms" },
+  ];
+  const helpLinks = help?.items?.length
+    ? help.items
+        .map((item, i) => ({
+          label: pick(item.label, fallbackLinks[i]?.label ?? ""),
+          url: pickUrl(item.url, fallbackLinks[i]?.url ?? ""),
+        }))
+        .filter((item) => item.label)
+    : fallbackLinks;
 
   return (
     <div className="bg-white">
@@ -76,11 +103,12 @@ export function FaqPage() {
       />
 
       <EditorialHero
-        pageIndex={t("pageIndex")}
-        title={t("title")}
-        subtitle={t("subtitle")}
-        breadcrumbHomeLabel={tNav("home")}
-        breadcrumbCurrent={tNav("faq")}
+        pageIndex={pick(header?.counter, t("pageIndex"))}
+        title={pick(header?.title, t("title"))}
+        subtitle={pick(header?.subtitle, t("subtitle"))}
+        breadcrumbHomeLabel={pick(header?.breadcrumbHome, tNav("home"))}
+        breadcrumbCurrent={pick(header?.breadcrumbCurrent, tNav("faq"))}
+        homeHref={pick(header?.homeUrl, "/")}
         bottomEnd={
           <label
             dir="ltr"
@@ -90,18 +118,22 @@ export function FaqPage() {
             <button
               type="button"
               tabIndex={-1}
+              onClick={() => setSearch(query.trim())}
               className="hidden h-12 shrink-0 items-center justify-center rounded-full bg-lime px-7 text-[16px] font-semibold leading-none text-[#1f1f1f] sm:inline-flex"
             >
-              {t("searchButton")}
+              {pick(header?.searchButton, t("searchButton"))}
             </button>
             <input
               type="search"
               dir="auto"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder={t("searchPlaceholderDesktop")}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") setSearch(query.trim());
+              }}
+              placeholder={pick(header?.searchPlaceholder, t("searchPlaceholderDesktop"))}
               className="min-w-0 flex-1 truncate bg-transparent text-end text-[15px] font-normal leading-[1.5] text-[#1f1f1f] outline-none placeholder:text-[#8A9484] sm:text-base"
-              aria-label={t("searchPlaceholder")}
+              aria-label={pick(header?.searchPlaceholder, t("searchPlaceholder"))}
             />
             <SearchIcon />
           </label>
@@ -109,9 +141,12 @@ export function FaqPage() {
       />
 
       <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-8 px-4 pb-16 pt-8 sm:gap-10 sm:px-10 sm:pb-36 sm:pt-24 lg:px-20">
-        <div className="flex justify-start overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
-          <div className="flex gap-2.5">
-            {chips.map((key) => {
+        <div className="flex justify-start pb-1">
+          <div className="flex flex-wrap gap-2.5">
+            {[
+              { id: "all", label: pick(header?.allLabel, t("filters.all")) },
+              ...categories.map((category) => ({ id: category.id, label: category.name })),
+            ].map(({ id: key, label }) => {
               const active = filter === key;
               return (
                 <button
@@ -125,7 +160,7 @@ export function FaqPage() {
                       : "bg-cream font-medium text-[#1f1f1f] hover:bg-cream/80",
                   )}
                 >
-                  {t(`filters.${key}`)}
+                  {label}
                 </button>
               );
             })}
@@ -136,26 +171,26 @@ export function FaqPage() {
         <div className="flex flex-col gap-10 lg:flex-row lg:items-start lg:gap-16">
           <div className="flex min-w-0 flex-1 flex-col gap-10 sm:gap-12 lg:max-w-[836px]">
             {groups.length === 0 ? (
-              <p className="text-[#373737]">{t("empty")}</p>
+              <p className="text-[#373737]">{noResults}</p>
             ) : (
               groups.map((group) => (
                 <section
-                  key={group.category}
-                  id={group.category}
+                  key={group.id}
+                  id={`faq-${group.id}`}
                   className="flex flex-col gap-2"
                 >
                   <div className="flex items-center gap-3 pb-2">
-                    <h3 className="text-[20px] font-bold leading-[1.4] text-[#1f1f1f] sm:text-2xl">
-                      {t(`filters.${group.category}`)}
+                    <h3 className="text-[20px] font-bold leading-[1.4] text-[#1f1f1f] min-[810px]:text-[22px] min-[1200px]:text-2xl">
+                      {group.name}
                     </h3>
                     <span className="inline-flex items-center rounded-full bg-cream px-2.5 py-0.5 font-[family-name:var(--font-body)] text-[13px] font-semibold leading-[1.4] text-[#3f7a22]">
-                      {group.items.length}
+                      {group.count}
                     </span>
                   </div>
 
-                  {group.items.map((item, index) => {
+                  {group.questions.map((item, index) => {
                     const open = openId === item.id;
-                    const isLast = index === group.items.length - 1;
+                    const isLast = index === group.questions.length - 1;
                     return (
                       <div
                         key={item.id}
@@ -175,8 +210,8 @@ export function FaqPage() {
                           aria-expanded={open}
                           onClick={() => setOpenId(open ? null : item.id)}
                         >
-                          <span className="min-w-0 flex-1 text-[16px] font-semibold leading-[1.5] text-[#1f1f1f] sm:text-lg">
-                            {item.question[locale]}
+                          <span className="min-w-0 flex-1 text-[15px] font-semibold leading-[1.5] text-[#1f1f1f] min-[810px]:text-base min-[1200px]:text-lg">
+                            {item.question}
                           </span>
                           <span
                             className={cn(
@@ -203,8 +238,8 @@ export function FaqPage() {
                               }}
                               className="overflow-hidden"
                             >
-                              <p className="pe-12 text-[15px] font-normal leading-[1.8] text-[#373737] sm:pe-[52px] sm:text-[17px]">
-                                {item.answer[locale]}
+                              <p className="pe-12 text-[14px] font-normal leading-[1.8] text-[#373737] sm:pe-[52px] min-[810px]:text-[15px] min-[1200px]:text-base">
+                                {item.answer}
                               </p>
                             </motion.div>
                           ) : null}
@@ -222,17 +257,17 @@ export function FaqPage() {
               <div className="flex size-11 items-center justify-center rounded-2xl bg-white/8 sm:size-[52px]">
                 <ChatIcon />
               </div>
-              <h2 className="text-[22px] font-bold leading-[1.4] sm:text-2xl">
-                {t("cta.title")}
+              <h2 className="text-[20px] font-bold leading-[1.4] min-[810px]:text-[22px] min-[1200px]:text-2xl">
+                {pick(help?.title, t("cta.title"))}
               </h2>
-              <p className="text-[15px] font-normal leading-[1.6] text-white sm:text-base">
-                {t("cta.subtitle")}
+              <p className="text-[14px] font-normal leading-[1.6] text-white min-[810px]:text-[15px] min-[1200px]:text-base">
+                {pick(help?.subtitle, t("cta.subtitle"))}
               </p>
-              <Link
-                href="/contact"
+              <SmartLink
+                href={pickUrl(help?.buttonUrl, "/contact")}
                 className="focus-ring inline-flex h-[52px] items-center justify-center gap-2.5 rounded-full bg-lime px-7 text-base font-semibold leading-none text-[#1f1f1f]"
               >
-                {t("cta.contact")}
+                {pick(help?.buttonLabel, t("cta.contact"))}
                 <Image
                   src="/assets/icons/arrow.svg"
                   alt=""
@@ -240,41 +275,42 @@ export function FaqPage() {
                   height={18}
                   className="size-[18px] ltr:-scale-x-100"
                 />
-              </Link>
+              </SmartLink>
             </div>
 
-            <div className="overflow-hidden rounded-[24px] bg-cream px-6 py-2">
-              <Link
-                href="/privacy"
-                className="focus-ring flex items-center gap-2 border-b border-[rgba(34,50,25,0.08)] py-4 text-[#1f1f1f]"
-              >
-                <span className="min-w-0 flex-1 text-base font-medium leading-[1.5]">
-                  {tNav("privacy")}
-                </span>
-                <Image
-                  src="/assets/icons/arrow.svg"
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="size-[18px] shrink-0 opacity-70 ltr:-scale-x-100"
-                />
-              </Link>
-              <Link
-                href="/terms"
-                className="focus-ring flex items-center gap-2 py-4 text-[#1f1f1f]"
-              >
-                <span className="min-w-0 flex-1 text-base font-medium leading-[1.5]">
-                  {tNav("terms")}
-                </span>
-                <Image
-                  src="/assets/icons/arrow.svg"
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="size-[18px] shrink-0 opacity-70 ltr:-scale-x-100"
-                />
-              </Link>
-            </div>
+            {helpLinks.length ? (
+              <div className="overflow-hidden rounded-[24px] bg-cream px-6 py-2">
+                {helpLinks.map((link, i) => {
+                  const className = cn(
+                    "focus-ring flex items-center gap-2 py-4 text-[#1f1f1f]",
+                    i < helpLinks.length - 1 && "border-b border-[rgba(34,50,25,0.08)]",
+                  );
+                  const inner = (
+                    <>
+                      <span className="min-w-0 flex-1 text-base font-medium leading-[1.5]">
+                        {link.label}
+                      </span>
+                      <Image
+                        src="/assets/icons/arrow.svg"
+                        alt=""
+                        width={18}
+                        height={18}
+                        className="size-[18px] shrink-0 opacity-70 ltr:-scale-x-100"
+                      />
+                    </>
+                  );
+                  return link.url ? (
+                    <SmartLink key={i} href={link.url} className={className}>
+                      {inner}
+                    </SmartLink>
+                  ) : (
+                    <div key={i} className={className}>
+                      {inner}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : null}
           </aside>
         </div>
       </div>

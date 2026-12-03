@@ -4,6 +4,11 @@ const publicSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_API_BASE_URL: z.string().url().default("https://api.example.com"),
   NEXT_PUBLIC_API_PREFIX: z.string().default("/v1"),
+  /** Public website CMS (pages, FAQ, contact form). */
+  NEXT_PUBLIC_CMS_API_URL: z
+    .string()
+    .url()
+    .default("https://backend.droobna.mtjrsahl-ksa.com/api/cms"),
   NEXT_PUBLIC_DEFAULT_LOCALE: z.enum(["ar", "en"]).default("ar"),
   NEXT_PUBLIC_SUPPORTED_LOCALES: z.string().default("ar,en"),
   NEXT_PUBLIC_APP_STORE_URL: z
@@ -32,6 +37,7 @@ function readPublicEnv() {
     NEXT_PUBLIC_APP_URL: process.env.NEXT_PUBLIC_APP_URL,
     NEXT_PUBLIC_API_BASE_URL: process.env.NEXT_PUBLIC_API_BASE_URL,
     NEXT_PUBLIC_API_PREFIX: process.env.NEXT_PUBLIC_API_PREFIX,
+    NEXT_PUBLIC_CMS_API_URL: process.env.NEXT_PUBLIC_CMS_API_URL || undefined,
     NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE,
     NEXT_PUBLIC_SUPPORTED_LOCALES: process.env.NEXT_PUBLIC_SUPPORTED_LOCALES,
     NEXT_PUBLIC_APP_STORE_URL: process.env.NEXT_PUBLIC_APP_STORE_URL,

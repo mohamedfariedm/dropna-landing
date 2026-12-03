@@ -1,8 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { ContactPage } from "@/features/contact/ContactPage";
-import { HydrateClient } from "@/components/providers/HydrateClient";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { prefetchContact } from "@/lib/query/prefetch";
+import { getCmsPage } from "@/lib/cms/api";
 import { buildMetadata } from "@/lib/seo";
 
 type PageProps = {
@@ -29,11 +28,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Contact({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const state = await prefetchContact(locale as AppLocale);
+  const page = await getCmsPage("contact", locale as AppLocale);
 
-  return (
-    <HydrateClient state={state}>
-      <ContactPage />
-    </HydrateClient>
-  );
+  return <ContactPage page={page} />;
 }

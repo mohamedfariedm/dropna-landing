@@ -1,9 +1,7 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { LegalPage } from "@/components/legal/LegalPage";
-import { HydrateClient } from "@/components/providers/HydrateClient";
-import { getPrivacy } from "@/lib/api/services";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { prefetchPrivacy } from "@/lib/query/prefetch";
+import { getLegalView } from "@/lib/cms/legal";
 import { buildMetadata } from "@/lib/seo";
 
 type PageProps = {
@@ -30,15 +28,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Privacy({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const typedLocale = locale as AppLocale;
-  const [state, doc] = await Promise.all([
-    prefetchPrivacy(typedLocale),
-    getPrivacy(typedLocale),
-  ]);
+  const view = await getLegalView("privacy", locale as AppLocale);
 
-  return (
-    <HydrateClient state={state}>
-      <LegalPage doc={doc} namespace="privacy" />
-    </HydrateClient>
-  );
+  return <LegalPage view={view} />;
 }

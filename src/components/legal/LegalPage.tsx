@@ -1,36 +1,127 @@
 "use client";
 
 import Image from "next/image";
-import { useLocale, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useLocale } from "next-intl";
+import { Fragment, useEffect, useState, type ReactNode } from "react";
 import { EditorialHero } from "@/components/layout/EditorialHero";
-import { Link } from "@/i18n/navigation";
-import type { LegalDocument, LocaleCode } from "@/lib/api/types";
-import { publicEnv } from "@/lib/env";
+import { SmartLink } from "@/components/ui/SmartLink";
+import type { PolicyBlock } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
-type LegalPageProps = {
-  doc: LegalDocument;
-  namespace: "privacy" | "terms";
+/** Everything the legal layout needs, already in the page language. */
+export type LegalView = {
+  counter: string;
+  title: string;
+  subtitle: string;
+  breadcrumbHome: string;
+  breadcrumbCurrent: string;
+  homeUrl: string;
+  meta: string[];
+  tocTitle: string;
+  highlights: { title: string; subtitle: string; items: string[] } | null;
+  sections: { id: string; number: string; title: string; blocks: PolicyBlock[] }[];
+  cta: { title: string; text: string; buttonLabel: string; buttonUrl: string } | null;
 };
 
-export function LegalPage({ doc, namespace }: LegalPageProps) {
-  const t = useTranslations(namespace);
-  const tNav = useTranslations("common.nav");
-  const locale = useLocale() as LocaleCode;
+const bodyText =
+  "text-[15px] leading-[1.85] text-[#373737] min-[810px]:text-base min-[1200px]:text-lg";
+const bulletText =
+  "flex gap-3.5 text-[15px] leading-[1.8] text-[#373737] min-[810px]:text-base min-[1200px]:text-lg";
+
+/** Turns e-mail addresses inside CMS text into mailto links (design: underlined lime). */
+function withEmailLinks(text: string): ReactNode {
+  const parts = text.split(/([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/g);
+  if (parts.length === 1) return text;
+  return parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <a
+        key={i}
+        href={`mailto:${part}`}
+        className="underline decoration-lime/50 underline-offset-4"
+      >
+        {part}
+      </a>
+    ) : (
+      <Fragment key={i}>{part}</Fragment>
+    ),
+  );
+}
+
+function Bullet() {
+  return <span className="mt-[11px] size-2 shrink-0 rounded-full bg-lime" />;
+}
+
+function Block({ block }: { block: PolicyBlock }) {
+  switch (block.kind) {
+    case "paragraph":
+      return block.text ? (
+        <p className={cn("whitespace-pre-line", bodyText)}>{block.text}</p>
+      ) : null;
+    case "list":
+      return block.items?.length ? (
+        <ul className={cn("space-y-2.5", block.boxed && "rounded-[20px] bg-cream px-7 py-6")}>
+          {block.items.map((item, idx) => (
+            <li key={idx} className={bulletText}>
+              <Bullet />
+              <span>{item.text}</span>
+            </li>
+          ))}
+        </ul>
+      ) : null;
+    case "definition-list":
+      return block.items?.length ? (
+        <ul className="space-y-2.5">
+          {block.items.map((item, idx) => (
+            <li key={idx} className={bulletText}>
+              <Bullet />
+              <span>
+                {item.lead ? (
+                  <strong className="font-semibold text-[#1f1f1f]">{item.lead}</strong>
+                ) : null}
+                {item.lead && item.text ? " " : null}
+                {item.text}
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : null;
+    case "cards":
+      return block.items?.length ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {block.items.map((item, idx) => (
+            <div
+              key={idx}
+              className={cn(
+                "flex flex-col gap-1 rounded-[20px] px-5 py-[18px] text-start",
+                item.highlighted ? "bg-forest text-white" : "bg-cream text-[#1f1f1f]",
+              )}
+            >
+              <p className="text-base font-semibold leading-[1.5]">{item.title}</p>
+              <p
+                className={cn(
+                  "text-[14px] leading-[1.6]",
+                  item.highlighted ? "text-white/85" : "text-[#373737]",
+                )}
+              >
+                {item.text}
+              </p>
+            </div>
+          ))}
+        </div>
+      ) : null;
+    default:
+      // Unknown block kinds added later in the CMS are skipped.
+      return null;
+  }
+}
+
+export function LegalPage({ view }: { view: LegalView }) {
+  const locale = useLocale();
   const [tocOpen, setTocOpen] = useState(false);
-  const [activeId, setActiveId] = useState(doc.sections[0]?.id ?? "");
-
-  const updated = new Intl.DateTimeFormat(locale === "ar" ? "ar-SA" : "en-GB", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  }).format(new Date(doc.updatedAt));
-
-  const email = publicEnv.NEXT_PUBLIC_SUPPORT_EMAIL;
+  const [activeId, setActiveId] = useState(view.sections[0]?.id ?? "");
 
   useEffect(() => {
-    const sections = doc.sections
+    const sections = view.sections
       .map((section) => document.getElementById(section.id))
       .filter((el): el is HTMLElement => Boolean(el));
 
@@ -57,26 +148,25 @@ export function LegalPage({ doc, namespace }: LegalPageProps) {
 
     sections.forEach((section) => observer.observe(section));
     return () => observer.disconnect();
-  }, [doc.sections]);
+  }, [view.sections]);
 
   return (
     <div className="bg-white">
       <EditorialHero
-        pageIndex={t("pageIndex")}
-        title={t("title")}
-        subtitle={t("intro")}
-        breadcrumbHomeLabel={tNav("home")}
-        breadcrumbCurrent={t("title")}
+        pageIndex={view.counter}
+        title={view.title}
+        subtitle={view.subtitle}
+        breadcrumbHomeLabel={view.breadcrumbHome}
+        breadcrumbCurrent={view.breadcrumbCurrent}
+        homeHref={view.homeUrl}
         meta={
-          <>
-            <p>
-              {t("updatedLabel")}: {updated}
-            </p>
-            <p>
-              {t("readTimeLabel")}: {doc.readTimeMinutes}{" "}
-              {locale === "ar" ? "دقائق" : "min"}
-            </p>
-          </>
+          view.meta.length ? (
+            <>
+              {view.meta.map((line) => (
+                <p key={line}>{line}</p>
+              ))}
+            </>
+          ) : undefined
         }
       />
 
@@ -92,23 +182,23 @@ export function LegalPage({ doc, namespace }: LegalPageProps) {
             <ChevronDown open={tocOpen} />
             <span className="min-w-0 flex-1">
               <span className="block text-sm text-[#373737]">
-                {t("tocTitle")} · {doc.sections.length}{" "}
+                {view.tocTitle} · {view.sections.length}{" "}
                 {locale === "ar" ? "أقسام" : "sections"}
               </span>
               <span className="block truncate text-base font-medium text-[#1f1f1f]">
-                {doc.sections.find((s) => s.id === activeId)?.title[locale] ??
-                  doc.sections[0]?.title[locale]}
+                {view.sections.find((s) => s.id === activeId)?.title ??
+                  view.sections[0]?.title}
               </span>
             </span>
           </button>
           {tocOpen ? (
             <nav className="mt-2 rounded-[20px] bg-cream p-3">
-              {doc.sections.map((section) => (
+              {view.sections.map((section) => (
                 <TocLink
                   key={section.id}
                   href={`#${section.id}`}
                   number={section.number}
-                  title={section.title[locale]}
+                  title={section.title}
                   active={activeId === section.id}
                   onClick={() => setTocOpen(false)}
                 />
@@ -119,37 +209,39 @@ export function LegalPage({ doc, namespace }: LegalPageProps) {
 
         <div className="flex flex-col gap-12 lg:flex-row lg:items-start lg:gap-24 rtl:lg:flex-row-reverse">
           <div className="min-w-0 flex-1 space-y-14 lg:max-w-[864px]">
-            <div className="flex flex-col gap-6 rounded-[32px] bg-forest p-6 text-white sm:gap-6 sm:p-10">
-              <div className="text-start">
-                <h2 className="text-2xl font-bold leading-[1.4] sm:text-[28px]">
-                  {t("summaryTitle")}
-                </h2>
-                <p className="mt-1 text-base leading-[1.5] text-white/90">
-                  {t("summarySubtitle")}
-                </p>
+            {view.highlights ? (
+              <div className="flex flex-col gap-6 rounded-[32px] bg-forest p-6 text-white sm:gap-6 sm:p-10">
+                <div className="text-start">
+                  <h2 className="text-[20px] font-bold leading-[1.4] min-[810px]:text-[22px] min-[1200px]:text-2xl">
+                    {view.highlights.title}
+                  </h2>
+                  <p className="mt-1 text-[14px] leading-[1.5] text-white/90">
+                    {view.highlights.subtitle}
+                  </p>
+                </div>
+                <ul className="grid gap-4 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-[18px]">
+                  {view.highlights.items.map((text, idx) => (
+                    <li key={idx} className="flex gap-3">
+                      <span className="mt-0.5 flex size-[26px] shrink-0 items-center justify-center rounded-full bg-lime">
+                        <Image
+                          src="/assets/icons/check.svg"
+                          alt=""
+                          width={14}
+                          height={14}
+                          className="size-3.5"
+                        />
+                      </span>
+                      <span className="text-[15px] font-medium leading-[1.65] text-white min-[810px]:text-base min-[1200px]:text-lg">
+                        {text}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="grid gap-4 sm:grid-cols-2 sm:gap-x-6 sm:gap-y-[18px]">
-                {doc.summary.map((item) => (
-                  <li key={item.id} className="flex gap-3">
-                    <span className="mt-0.5 flex size-[26px] shrink-0 items-center justify-center rounded-full bg-lime">
-                      <Image
-                        src="/assets/icons/check.svg"
-                        alt=""
-                        width={14}
-                        height={14}
-                        className="size-3.5"
-                      />
-                    </span>
-                    <span className="text-[17px] font-medium leading-[1.65] text-white">
-                      {item.text[locale]}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+            ) : null}
 
             <div className="flex flex-col gap-14">
-              {doc.sections.map((section, index) => (
+              {view.sections.map((section, index) => (
                 <div key={section.id} className="contents">
                   {index > 0 ? (
                     <div
@@ -162,86 +254,60 @@ export function LegalPage({ doc, namespace }: LegalPageProps) {
                       <span className="rounded-[10px] bg-cream px-2.5 py-1 font-[family-name:var(--font-body)] text-sm font-semibold leading-[1.4] text-[#3F7A22]">
                         {section.number}
                       </span>
-                      <h2 className="text-2xl font-bold leading-[1.4] text-[#1f1f1f] sm:text-[28px]">
-                        {section.title[locale]}
+                      <h2 className="text-[20px] font-bold leading-[1.4] text-[#1f1f1f] min-[810px]:text-[22px] min-[1200px]:text-2xl">
+                        {section.title}
                       </h2>
                     </div>
 
-                    {section.body[locale] ? (
-                      <p className="whitespace-pre-line text-[17px] leading-[1.85] text-[#373737]">
-                        {section.body[locale]}
-                      </p>
-                    ) : null}
-
-                    {section.bullets?.length ? (
-                      <ul
-                        className={cn(
-                          "space-y-2.5",
-                          section.highlighted &&
-                            "rounded-[20px] bg-cream px-7 py-6",
-                        )}
-                      >
-                        {section.bullets.map((bullet, idx) => (
-                          <li
-                            key={idx}
-                            className="flex gap-3.5 text-[17px] leading-[1.8] text-[#373737]"
-                          >
-                            <span className="mt-[11px] size-2 shrink-0 rounded-full bg-lime" />
-                            <span>{bullet[locale]}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    ) : null}
+                    {section.blocks.map((block, idx) => (
+                      <Block key={idx} block={block} />
+                    ))}
                   </article>
                 </div>
               ))}
             </div>
 
-            <div className="flex flex-col-reverse items-stretch justify-between gap-6 rounded-[28px] bg-cream px-8 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-8">
-            <div className="text-start sm:text-start">
-                <h2 className="text-[22px] font-bold leading-[1.4] text-[#1f1f1f]">
-                  {t("cta.title")}
-                </h2>
-                <p className="mt-1 text-base leading-[1.5] text-[#373737]">
-                  {t("cta.emailPrefix")}{" "}
-                  <a
-                    href={`mailto:${email}`}
-                    className="underline decoration-lime/50 underline-offset-4"
+            {view.cta ? (
+              <div className="flex flex-col-reverse items-stretch justify-between gap-6 rounded-[28px] bg-cream px-8 py-8 sm:flex-row sm:items-center sm:px-9 sm:py-8">
+                <div className="text-start sm:text-start">
+                  <h2 className="text-[22px] font-bold leading-[1.4] text-[#1f1f1f]">
+                    {view.cta.title}
+                  </h2>
+                  <p className="mt-1 text-base leading-[1.5] text-[#373737]">
+                    {withEmailLinks(view.cta.text)}
+                  </p>
+                </div>
+                {view.cta.buttonLabel && view.cta.buttonUrl ? (
+                  <SmartLink
+                    href={view.cta.buttonUrl}
+                    className="focus-ring inline-flex h-[52px] shrink-0 items-center justify-center gap-2.5 rounded-full bg-forest px-7 text-base font-semibold text-white transition hover:bg-forest-mid"
                   >
-                    {email}
-                  </a>
-                </p>
+                    <span>{view.cta.buttonLabel}</span>
+                    <Image
+                      src="/assets/icons/arrow.svg"
+                      alt=""
+                      width={18}
+                      height={18}
+                      className="size-[18px] brightness-0 invert ltr:rotate-180"
+                    />
+                  </SmartLink>
+                ) : null}
               </div>
-              <Link
-                href="/contact"
-                className="focus-ring inline-flex h-[52px] shrink-0 items-center justify-center gap-2.5 rounded-full bg-forest px-7 text-base font-semibold text-white transition hover:bg-forest-mid"
-              >
-                
-                <span>{t("cta.contact")}</span>
-                <Image
-                  src="/assets/icons/arrow.svg"
-                  alt=""
-                  width={18}
-                  height={18}
-                  className="size-[18px] brightness-0 invert ltr:rotate-180"
-                />
-              </Link>
-              
-            </div>
+            ) : null}
           </div>
 
           <aside className="hidden w-full shrink-0 lg:sticky lg:top-32 lg:block lg:w-[320px] lg:self-start">
             <div className="rounded-3xl bg-cream p-3">
               <p className="px-3.5 pb-2 pt-2.5 text-sm font-semibold leading-[1.4] text-[#373737]">
-                {t("tocTitle")}
+                {view.tocTitle}
               </p>
               <nav className="flex flex-col gap-0.5">
-                {doc.sections.map((section) => (
+                {view.sections.map((section) => (
                   <TocLink
                     key={section.id}
                     href={`#${section.id}`}
                     number={section.number}
-                    title={section.title[locale]}
+                    title={section.title}
                     active={activeId === section.id}
                   />
                 ))}

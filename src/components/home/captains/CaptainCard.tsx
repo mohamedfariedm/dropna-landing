@@ -10,7 +10,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const PHONE_IMG = { width: 796, height: 742 } as const;
 
 export type CaptainCardData = {
-  key: "plans" | "subscription" | "create";
+  key: string;
   index: string;
   accent: boolean;
   label: string;
@@ -37,6 +37,8 @@ export function CaptainCard({ card, index }: CaptainCardProps) {
       className={cn(
         "relative flex w-full flex-col gap-3 overflow-hidden rounded-[24px] px-5 pt-6 pb-0",
         "sm:gap-4 sm:rounded-[28px] sm:px-6 sm:pt-7",
+        // Framer tablet (810): full-width 400px card, copy on the start side, phone on the end side
+        "md:max-lg:h-[400px] md:max-lg:pe-[380px] md:max-lg:pt-8",
         "lg:h-[560px] lg:rounded-[32px] lg:gap-4 lg:px-7 lg:pt-7",
         "xl:h-[640px] xl:gap-4 xl:px-8 xl:pt-8",
         card.accent ? "bg-lime" : "bg-[#364f28]",
@@ -83,7 +85,7 @@ export function CaptainCard({ card, index }: CaptainCardProps) {
         Phone mockup — Figma absolute top 300, body ~275 with shadow bbox ~398.
         Mobile: flow below copy. lg+: absolute, clipped by card overflow.
       */}
-      <div className="relative z-0 mt-6 flex w-full justify-center sm:mt-8 lg:absolute lg:inset-x-0 lg:top-auto lg:bottom-0 lg:mt-0 xl:top-[300px] xl:bottom-auto">
+      <div className="relative z-0 mt-6 flex w-full justify-center sm:mt-8 md:max-lg:absolute md:max-lg:end-0 md:max-lg:top-8 md:max-lg:mt-0 md:max-lg:w-[400px] lg:absolute lg:inset-x-0 lg:top-auto lg:bottom-0 lg:mt-0 xl:top-[300px] xl:bottom-auto">
         <Image
           src={card.imageSrc}
           alt=""
@@ -92,7 +94,9 @@ export function CaptainCard({ card, index }: CaptainCardProps) {
           unoptimized
           className={cn(
             "pointer-events-none h-auto select-none",
-            "w-[min(100%,300px)] max-w-[300px]",
+            // Framer mobile: phone body ~252px wide, bottom clipped by the card
+            "w-[365px] max-w-none shrink-0 sm:w-[min(100%,300px)] sm:max-w-[300px]",
+            "md:max-lg:w-[398px] md:max-lg:max-w-[398px]",
             "lg:w-[min(100%,340px)] lg:max-w-[340px]",
             "xl:w-[398px] xl:max-w-[398px]",
           )}

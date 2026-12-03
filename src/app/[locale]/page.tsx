@@ -1,9 +1,8 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { HomePage } from "@/components/home/HomePage";
-import { HydrateClient } from "@/components/providers/HydrateClient";
 import { routing, type AppLocale } from "@/i18n/routing";
 import { publicEnv } from "@/lib/env";
-import { prefetchHome } from "@/lib/query/prefetch";
+import { getCmsPage } from "@/lib/cms/api";
 import { buildMetadata } from "@/lib/seo";
 
 type PageProps = {
@@ -29,7 +28,7 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Home({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const state = await prefetchHome(locale as AppLocale);
+  const page = await getCmsPage("home", locale as AppLocale);
   const t = await getTranslations({ locale, namespace: "common" });
 
   const jsonLd = {
@@ -41,12 +40,12 @@ export default async function Home({ params }: PageProps) {
   };
 
   return (
-    <HydrateClient state={state}>
+    <>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <HomePage />
-    </HydrateClient>
+      <HomePage page={page} />
+    </>
   );
 }

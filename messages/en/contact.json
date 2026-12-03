@@ -50,8 +50,17 @@
     "privacyNote": "Your data is protected and only used to respond to you.",
     "submit": "Send message",
     "submitting": "Sending...",
-    "success": "Message accepted locally for development. Live delivery depends on API/webhook configuration.",
-    "error": "We couldn’t send your message. Please try again."
+    "success": "Thank you! Your message was sent. We will reply by email.",
+    "error": "We couldn’t send your message. Please try again.",
+    "errors": {
+      "name": "Enter your name (2 to 100 characters).",
+      "phone": "Enter a valid Saudi mobile number, e.g. 5X XXX XXXX.",
+      "email": "Enter a valid email address.",
+      "topic": "Choose an inquiry type.",
+      "message": "Write your message (5 to 2000 characters).",
+      "privacy": "Please accept the Privacy Policy to continue.",
+      "rateLimit": "You have sent several messages in a short time. Please try again later."
+    }
   },
   "faqTeaser": {
     "title": "Your answer might already be here",

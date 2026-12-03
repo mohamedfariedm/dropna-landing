@@ -3,6 +3,8 @@
 import { useLocale, useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
 import { Reveal } from "@/components/motion/Reveal";
+import { pick } from "@/lib/cms/helpers";
+import type { ClassListContent } from "@/lib/cms/types";
 
 const classKeys = ["lite", "standard", "comfort", "plus"] as const;
 type ClassKey = (typeof classKeys)[number];
@@ -408,7 +410,7 @@ function ExpandedCopy({
   );
 }
 
-export function RideClasses() {
+export function RideClasses({ content }: { content?: ClassListContent }) {
   const t = useTranslations("home.classes");
   const rtl = useLocale() === "ar";
   const deckRef = useRef<HTMLDivElement>(null);
@@ -523,10 +525,10 @@ export function RideClasses() {
         <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10 xl:gap-14">
           <Reveal className="flex w-full flex-col items-start gap-2 xl:flex-row xl:items-end xl:justify-between xl:gap-10">
             <h2 className="w-full max-w-[800px] text-start text-4xl leading-[1.25] font-bold tracking-normal text-[#223219] md:text-5xl xl:text-[64px]">
-              {t("title")}
+              {pick(content?.title, t("title"))}
             </h2>
-            <p className="text-start text-xl leading-[1.6] text-[#223219] xl:max-w-[620px] xl:pb-2 xl:text-end">
-              {t("eyebrow")}
+            <p className="text-start text-base leading-[1.6] text-[#223219] md:text-lg xl:max-w-[620px] xl:text-xl xl:pb-2 xl:text-end">
+              {pick(content?.subtitle, t("eyebrow"))}
             </p>
           </Reveal>
 
@@ -545,8 +547,10 @@ export function RideClasses() {
               const pose = poses[index];
               if (!pose) return null;
               const active = front === index;
-              const name = t(`items.${card.key}.name`);
-              const desc = t(`items.${card.key}.desc`);
+              const item = content?.items?.[index];
+              const name = pick(item?.name, t(`items.${card.key}.name`));
+              const desc = pick(item?.description, t(`items.${card.key}.desc`));
+              const image = pick(item?.image, card.image);
               const faceRadius = RADIUS / pose.s;
               const lifted = hover === index && !active;
 
@@ -648,7 +652,7 @@ export function RideClasses() {
                           desc={desc}
                           nameColor={card.nameColor}
                           descColor={card.descColor}
-                          image={card.image}
+                          image={image}
                         />
                       </div>
                       <div className="absolute inset-0" style={{ opacity: pose.bc }}>

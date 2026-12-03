@@ -1,8 +1,10 @@
 import { setRequestLocale, getTranslations } from "next-intl/server";
 import { FaqPage } from "@/components/faq/FaqPage";
-import { HydrateClient } from "@/components/providers/HydrateClient";
 import { routing, type AppLocale } from "@/i18n/routing";
-import { prefetchFaq } from "@/lib/query/prefetch";
+import { getCmsFaqServer, getCmsPage } from "@/lib/cms/api";
+import { designFaq } from "@/lib/cms/fallbacks";
+import { findSection } from "@/lib/cms/helpers";
+import type { FaqHeaderContent, HelpCardContent } from "@/lib/cms/types";
 import { buildMetadata } from "@/lib/seo";
 
 type PageProps = {
@@ -29,11 +31,25 @@ export async function generateMetadata({ params }: PageProps) {
 export default async function Faq({ params }: PageProps) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const state = await prefetchFaq(locale as AppLocale);
+  const lang = locale as AppLocale;
+  const [page, initial, t] = await Promise.all([
+    getCmsPage("faq", lang),
+    getCmsFaqServer(lang),
+    getTranslations({ locale, namespace: "faq.filters" }),
+  ]);
+  const fallback = designFaq(lang, {
+    booking: t("booking"),
+    payment: t("payment"),
+    safety: t("safety"),
+    account: t("account"),
+  });
 
   return (
-    <HydrateClient state={state}>
-      <FaqPage />
-    </HydrateClient>
+    <FaqPage
+      header={findSection<FaqHeaderContent>(page, "faq-header")}
+      help={findSection<HelpCardContent>(page, "help-card")}
+      initial={initial}
+      fallback={fallback}
+    />
   );
 }

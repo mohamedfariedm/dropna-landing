@@ -4,6 +4,9 @@ import { motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
+import { WordsReveal } from "@/components/motion/WordsReveal";
+import { pick } from "@/lib/cms/helpers";
+import type { StepsShowcaseContent } from "@/lib/cms/types";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const FLOAT_EASE = [0.44, 0, 0.56, 1] as const;
@@ -41,11 +44,26 @@ const phones = [
   },
 ] as const;
 
+/** Position of each phone in the CMS `items` list (book, choose, track). */
+const CMS_INDEX = { book: 0, choose: 1, track: 2 } as const;
+
 const rise = { opacity: 0, y: 160, scale: 0.96 };
 
-export function AppFeatures() {
+export function AppFeatures({ content }: { content?: StepsShowcaseContent }) {
   const t = useTranslations("home.app");
   const reduce = useReducedMotion();
+  /*
+   * Text comes from the CMS. The phone screens stay local: the design draws its own
+   * device frame, and the CMS images are not plain screens of the same size yet
+   * (see docs/BACKEND_CMS_MISSING_DATA.md).
+   */
+  const copy = (key: keyof typeof CMS_INDEX) => {
+    const item = content?.items?.[CMS_INDEX[key]];
+    return {
+      title: pick(item?.title, t(`items.${key}.title`)),
+      desc: pick(item?.subtitle, t(`items.${key}.desc`)),
+    };
+  };
 
   return (
     <section id="app" className="relative overflow-hidden bg-[#4b6d37] text-white">
@@ -57,15 +75,10 @@ export function AppFeatures() {
         />
       </div>
       <div className="relative px-5 pt-10 md:px-6 md:pt-10 xl:px-20 xl:pt-12">
-        <motion.h2
+        <WordsReveal
+          text={pick(content?.title, t("title"))}
           className="mx-auto max-w-[1000px] text-center text-4xl leading-[1.25] font-bold tracking-normal text-white md:text-5xl xl:text-[64px]"
-          initial={reduce ? false : { opacity: 0.001, y: 34, filter: "blur(10px)" }}
-          whileInView={{ opacity: 1, y: 0, filter: "blur(0px)" }}
-          viewport={{ once: true, amount: 0.4 }}
-          transition={{ duration: 0.85, delay: 0.07, ease: EASE }}
-        >
-          {t("title")}
-        </motion.h2>
+        />
 
         <div
           dir="ltr"
@@ -80,19 +93,19 @@ export function AppFeatures() {
               viewport={{ once: true, amount: 0.5 }}
               transition={{ delay: phone.captionDelay, duration: 0.9, ease: EASE }}
             >
-              <h3 className="text-2xl leading-[1.6] font-bold">{t(`items.${phone.key}.title`)}</h3>
-              <p className="text-base leading-[1.6] text-[#edf6e8]">
-                {t(`items.${phone.key}.desc`)}
+              <h3 dir="auto" className="text-xl leading-[1.6] font-bold md:text-[22px] xl:text-2xl">{copy(phone.key).title}</h3>
+              <p dir="auto" className="text-sm leading-[1.6] text-[#edf6e8] md:text-[15px] xl:text-base">
+                {copy(phone.key).desc}
               </p>
             </motion.div>
           ))}
         </div>
 
-        <div className="relative z-10 mx-auto mt-2 h-[520px] w-[280px] md:hidden">
+        <div className="relative z-10 mx-auto mt-2 -mb-[140px] h-[577px] w-[280px] md:hidden">
           <PhoneRise delay={0} reduce={!!reduce} float>
             <PhoneFrame
               image={phones[1].image}
-              alt={t("items.choose.title")}
+              alt={copy("choose").title}
               radius="rounded-[60px]"
               screen="top-[2%] left-[4.1%] h-[96%] w-[91.5%] rounded-[47px]"
               className="absolute inset-0"
@@ -102,7 +115,7 @@ export function AppFeatures() {
 
         <div
           dir="ltr"
-          className="relative z-10 mx-auto hidden aspect-[1440/658] w-full max-w-[1440px] md:block"
+          className="relative z-10 hidden aspect-[1440/658] md:-mx-6 md:block xl:-mx-20 min-[1600px]:mx-auto min-[1600px]:max-w-[1440px]"
         >
           {phones.map((phone) => (
             <PhoneRise
@@ -114,7 +127,7 @@ export function AppFeatures() {
             >
               <PhoneFrame
                 image={phone.image}
-                alt={t(`items.${phone.key}.title`)}
+                alt={copy(phone.key).title}
                 radius={phone.radius}
                 screen={phone.screen}
                 className="absolute inset-0"
