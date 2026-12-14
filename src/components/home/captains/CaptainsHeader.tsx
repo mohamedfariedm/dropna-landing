@@ -5,13 +5,15 @@ import Image from "next/image";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+export type CaptainJoinLink = { store: string; href: string };
+
 type CaptainsHeaderProps = {
   eyebrow: string;
   line1: string;
   line2: string;
   subtitle: string;
   cta: string;
-  ctaHref: string;
+  joinLinks: CaptainJoinLink[];
 };
 
 /**
@@ -25,7 +27,7 @@ export function CaptainsHeader({
   line2,
   subtitle,
   cta,
-  ctaHref,
+  joinLinks,
 }: CaptainsHeaderProps) {
   const reduce = useReducedMotion();
 
@@ -57,21 +59,29 @@ export function CaptainsHeader({
         <p className="text-[16px] font-normal leading-[1.5] text-white sm:text-[18px] xl:text-[20px]">
           {subtitle}
         </p>
-        <a
-          href={ctaHref}
-          target="_blank"
-          rel="noreferrer"
-          className="focus-ring inline-flex h-[52px] w-fit items-center justify-center gap-2.5 rounded-full bg-lime px-7 text-[16px] font-semibold leading-none text-[#1f1f1f] transition hover:brightness-95"
-        >
-          {cta}
-          <Image
-            src="/assets/icons/arrow.svg"
-            alt=""
-            width={18}
-            height={18}
-            className="size-[18px] ltr:-scale-x-100"
-          />
-        </a>
+        <div className="flex flex-col gap-3">
+          <span className="text-[16px] font-semibold leading-[1.5] text-lime">{cta}</span>
+          <div className="flex flex-wrap gap-3">
+            {joinLinks.map((link) => (
+              <a
+                key={link.store}
+                href={link.href}
+                target="_blank"
+                rel="noreferrer"
+                className="focus-ring inline-flex h-[52px] w-fit items-center justify-center gap-2.5 rounded-full bg-lime px-6 text-[16px] font-semibold leading-none text-[#1f1f1f] transition hover:brightness-95"
+              >
+                {link.store}
+                <Image
+                  src="/assets/icons/arrow.svg"
+                  alt=""
+                  width={18}
+                  height={18}
+                  className="size-[18px] ltr:-scale-x-100"
+                />
+              </a>
+            ))}
+          </div>
+        </div>
       </motion.div>
     </div>
   );

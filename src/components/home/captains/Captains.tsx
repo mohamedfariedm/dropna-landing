@@ -6,7 +6,7 @@ import type { CaptainPlansContent } from "@/lib/cms/types";
 import { publicEnv } from "@/lib/env";
 import { type CaptainCardData } from "./CaptainCard";
 import { CaptainsCards } from "./CaptainsCards";
-import { CaptainsHeader } from "./CaptainsHeader";
+import { CaptainsHeader, type CaptainJoinLink } from "./CaptainsHeader";
 
 const CARD_KEYS = [
   {
@@ -50,10 +50,19 @@ const CARD_KEYS = [
 export function Captains({ content }: { content?: CaptainPlansContent }) {
   const t = useTranslations("home.captains");
   const locale = useLocale();
-  const joinHref = pickUrl(
-    content?.ctaUrl,
-    publicEnv.NEXT_PUBLIC_PLAY_STORE_URL || publicEnv.NEXT_PUBLIC_APP_STORE_URL || "#download",
-  );
+  /* An empty link means "not set in the CMS": hide that store instead of a dead link. */
+  const appStore = pickUrl(content?.ctaUrlAppStore, "");
+  const playStore = pickUrl(content?.ctaUrlPlayStore, "");
+  const joinLinks: CaptainJoinLink[] =
+    appStore || playStore
+      ? [
+          ...(appStore ? [{ store: "App Store", href: appStore }] : []),
+          ...(playStore ? [{ store: "Google Play", href: playStore }] : []),
+        ]
+      : [
+          { store: "App Store", href: publicEnv.NEXT_PUBLIC_APP_STORE_URL },
+          { store: "Google Play", href: publicEnv.NEXT_PUBLIC_PLAY_STORE_URL },
+        ];
   const [line1, line2 = ""] = content?.title?.trim()
     ? splitTitle(content.title)
     : [t("line1"), t("line2")];
@@ -81,7 +90,7 @@ export function Captains({ content }: { content?: CaptainPlansContent }) {
           line2={line2}
           subtitle={pick(content?.subtitle, t("subtitle"))}
           cta={pick(content?.ctaLabel, t("cta"))}
-          ctaHref={joinHref}
+          joinLinks={joinLinks}
         />
 
         <CaptainsCards cards={cards} />

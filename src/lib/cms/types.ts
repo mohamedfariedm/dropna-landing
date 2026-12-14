@@ -83,7 +83,9 @@ export interface CaptainPlansContent {
   title?: string;
   subtitle?: string;
   ctaLabel?: string;
-  ctaUrl?: string;
+  /** App Store / Google Play listings for the "Join as a captain" call to action. */
+  ctaUrlAppStore?: string;
+  ctaUrlPlayStore?: string;
   items?: {
     eyebrow?: string;
     title?: string;
