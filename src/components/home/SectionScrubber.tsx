@@ -25,7 +25,12 @@ export type ScrubberSection = { id: string; labelKey: ScrubberLabelKey };
 
 const WHEEL_SPEED = 0.55;
 const SMOOTHNESS = 0.07;
-const SECTION_OFFSET = 100;
+/**
+ * A section counts as reached this far above its top. It must stay larger than the
+ * page `scroll-padding-top` (6.5rem = 104px): navbar links and #hash jumps stop that
+ * far above the section, and landing a few px short used to keep the previous label.
+ */
+const SECTION_OFFSET = 112;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
 type SectionScrubberProps = {
@@ -102,9 +107,9 @@ export function SectionScrubber({ labels, sections }: SectionScrubberProps) {
       const max = document.documentElement.scrollHeight - window.innerHeight;
       const stops = sections.map((section, index) => {
         if (index === 0) return 0;
-        if (index === count - 1) return max;
         const el = document.getElementById(section.id);
-        return el ? el.getBoundingClientRect().top + window.scrollY - SECTION_OFFSET : 0;
+        if (!el) return index === count - 1 ? max : 0;
+        return el.getBoundingClientRect().top + window.scrollY - SECTION_OFFSET;
       });
       for (let index = 1; index < count; index += 1) {
         stops[index] = clamp(stops[index]!, stops[index - 1]!, max);

@@ -21,14 +21,20 @@ const SLOTS = [
 export function Services({ content }: { content?: ServiceCardsContent }) {
   const t = useTranslations("home.services");
   const reduce = useReducedMotion();
-  const [scheduled, solo, instant, shared] = SLOTS.map((slot, i) => {
-    const item = content?.items?.[i];
+  /* Every item the dashboard returns is rendered; the bundled copy only fills the first four. */
+  const cmsItems = content?.items ?? [];
+  const count = cmsItems.length > 0 ? cmsItems.length : SLOTS.length;
+  const cards: Card[] = Array.from({ length: count }, (_, i) => {
+    const slot = SLOTS[i % SLOTS.length]!;
+    const item = cmsItems[i];
+    const bundled = i < SLOTS.length;
     return {
-      title: pick(item?.title, t(`items.${slot.key}.title`)),
-      desc: pick(item?.subtitle, t(`items.${slot.key}.desc`)),
+      title: pick(item?.title, bundled ? t(`items.${slot.key}.title`) : ""),
+      desc: pick(item?.subtitle, bundled ? t(`items.${slot.key}.desc`) : ""),
       image: pick(item?.image, slot.image),
     };
-  }) as [Card, Card, Card, Card];
+  });
+  const groups = chunk(cards, 4);
 
   return (
     <section id="services" className="bg-[#edf6e8] px-5 py-12 md:px-6 md:py-14 xl:px-20 xl:py-20">
@@ -49,35 +55,70 @@ export function Services({ content }: { content?: ServiceCardsContent }) {
           </motion.p>
         </div>
 
-        {/* Framer: solo + shared column sits on the visual left in both directions */}
-        <div className="grid w-full gap-6 md:grid-cols-2">
-          <div className="flex flex-col gap-6 md:rtl:order-2">
-            <ServiceCard
-              {...solo}
-              className="h-[260px] md:h-[300px] xl:h-[336px]"
-              delay={0}
-            />
-            <ServiceCard
-              {...shared}
-              className="h-[440px] md:h-[520px] xl:h-[640px]"
-              delay={0.12}
-            />
-          </div>
-          <div className="flex flex-col gap-6 md:rtl:order-1">
-            <ServiceCard
-              {...scheduled}
-              className="h-[440px] md:h-[520px] xl:h-[640px]"
-              delay={0.06}
-            />
-            <ServiceCard
-              {...instant}
-              className="h-[260px] md:h-[300px] xl:h-[336px]"
-              delay={0.18}
-            />
-          </div>
+        {/* The bento block (tall + short per column) repeats for every four items. */}
+        <div className="flex w-full flex-col gap-6">
+          {groups.map((group, g) => (
+            <BentoGroup key={g} cards={group} />
+          ))}
         </div>
       </div>
     </section>
+  );
+}
+
+function chunk<T>(list: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
+  return out;
+}
+
+/*
+ * Heights come from two custom properties so partial groups can be derived from
+ * them: a full-height card equals short + gap + tall, a half card is (short + tall) / 2.
+ */
+const SIZES = "[--s:260px] [--t:440px] md:[--s:300px] md:[--t:520px] xl:[--s:336px] xl:[--t:640px]";
+const SHORT = "h-[var(--s)]";
+const TALL = "h-[var(--t)]";
+const FULL = "h-[var(--t)] md:h-[calc(var(--s)+var(--t)+24px)]";
+const HALF = "h-[var(--s)] md:h-[calc((var(--s)+var(--t))/2)]";
+
+/**
+ * One bento block. Items 0-3 are the designed pattern (scheduled, solo, instant,
+ * shared); a trailing group of 1-3 items re-flows so no column is left with a gap.
+ * The first DOM column sits on the visual left in both directions.
+ */
+function BentoGroup({ cards }: { cards: Card[] }) {
+  const [first, second, third, fourth] = cards as [Card, Card?, Card?, Card?];
+  const n = cards.length;
+
+  if (n === 1) {
+    return (
+      <div className={cn("grid w-full", SIZES)}>
+        <ServiceCard {...first} className={FULL} delay={0} />
+      </div>
+    );
+  }
+
+  const columns: [Card, string][][] =
+    n === 4
+      ? [[[second!, SHORT], [fourth!, TALL]], [[first, TALL], [third!, SHORT]]]
+      : n === 3
+        ? [[[second!, HALF], [third!, HALF]], [[first, FULL]]]
+        : [[[second!, TALL]], [[first, TALL]]];
+
+  return (
+    <div className={cn("grid w-full gap-6 md:grid-cols-2", SIZES)}>
+      {columns.map((column, c) => (
+        <div
+          key={c}
+          className={cn("flex flex-col gap-6", c === 0 ? "md:rtl:order-2" : "md:rtl:order-1")}
+        >
+          {column.map(([card, size], i) => (
+            <ServiceCard key={i} {...card} className={size} delay={c * 0.06 + i * 0.12} />
+          ))}
+        </div>
+      ))}
+    </div>
   );
 }
 

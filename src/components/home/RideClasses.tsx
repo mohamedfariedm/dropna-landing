@@ -6,11 +6,9 @@ import { Reveal } from "@/components/motion/Reveal";
 import { pick } from "@/lib/cms/helpers";
 import type { ClassListContent } from "@/lib/cms/types";
 
-const classKeys = ["lite", "standard", "comfort", "plus"] as const;
-type ClassKey = (typeof classKeys)[number];
-
+/** Bundled look of the four designed classes; extra CMS items cycle through these. */
 const CARDS: {
-  key: ClassKey;
+  key: "lite" | "standard" | "comfort" | "plus";
   color: string;
   nameColor: string;
   descColor: string;
@@ -51,7 +49,8 @@ type Mode = "desktop" | "tablet" | "phone";
 type Layout = {
   H: number;
   step: number;
-  insets: [number, number, number];
+  /** Horizontal inset step between the peeking cards behind the front one. */
+  inset: number;
   apex: number;
   perspective: number;
   stacked: boolean;
@@ -64,7 +63,7 @@ const LAYOUT: Record<Mode, Layout> = {
   desktop: {
     H: 344,
     step: 92,
-    insets: [72, 48, 24],
+    inset: 24,
     apex: -28,
     perspective: 1500,
     stacked: false,
@@ -75,7 +74,7 @@ const LAYOUT: Record<Mode, Layout> = {
   tablet: {
     H: 340,
     step: 78,
-    insets: [18, 12, 6],
+    inset: 6,
     apex: -20,
     perspective: 1800,
     stacked: true,
@@ -86,7 +85,7 @@ const LAYOUT: Record<Mode, Layout> = {
   phone: {
     H: 340,
     step: 78,
-    insets: [18, 12, 6],
+    inset: 6,
     apex: -20,
     perspective: 1400,
     stacked: true,
@@ -130,15 +129,15 @@ function smoother(t: number) {
   return t * t * t * (t * (6 * t - 15) + 10);
 }
 
-function peekSlot(layout: Layout, width: number, index: number) {
+function peekSlot(layout: Layout, width: number, index: number, count: number) {
   return {
     top: layout.step * index,
-    s: (width - 2 * layout.insets[index]) / width,
+    s: (width - 2 * layout.inset * (count - 1 - index)) / width,
   };
 }
 
-function frontSlot(layout: Layout) {
-  return { top: layout.step * 3, s: 1 };
+function frontSlot(layout: Layout, count: number) {
+  return { top: layout.step * (count - 1), s: 1 };
 }
 
 function centerY(layout: Layout, slot: { top: number; s: number }) {
@@ -149,7 +148,7 @@ function restPoses(layout: Layout, width: number, order: number[]): Pose[] {
   const poses: Pose[] = [];
   order.forEach((id, pos) => {
     const last = pos === order.length - 1;
-    const slot = last ? frontSlot(layout) : peekSlot(layout, width, pos);
+    const slot = last ? frontSlot(layout, order.length) : peekSlot(layout, width, pos, order.length);
     poses[id] = {
       yc: centerY(layout, slot),
       s: slot.s,
@@ -172,12 +171,13 @@ function flyingPoses(
 ): Pose[] {
   const poses: Pose[] = [];
   const fromPos = order.indexOf(clicked);
+  const count = order.length;
   const swing = easeIO(progress);
 
   order.forEach((id, pos) => {
     if (id === clicked) {
-      const start = peekSlot(layout, width, fromPos);
-      const end = frontSlot(layout);
+      const start = peekSlot(layout, width, fromPos, count);
+      const end = frontSlot(layout, count);
       const yc =
         progress < 0.5
           ? lerp(centerY(layout, start), layout.apex, easeIO(progress / 0.5))
@@ -195,8 +195,8 @@ function flyingPoses(
     }
 
     if (pos === order.length - 1) {
-      const start = frontSlot(layout);
-      const end = peekSlot(layout, width, order.length - 2);
+      const start = frontSlot(layout, count);
+      const end = peekSlot(layout, width, count - 2, count);
       const t = smoother(range(progress, 0.5, 1));
       poses[id] = {
         yc: lerp(centerY(layout, start), centerY(layout, end), t),
@@ -211,8 +211,8 @@ function flyingPoses(
     }
 
     if (pos > fromPos) {
-      const start = peekSlot(layout, width, pos);
-      const end = peekSlot(layout, width, pos - 1);
+      const start = peekSlot(layout, width, pos, count);
+      const end = peekSlot(layout, width, pos - 1, count);
       const t = smoother(range(progress, 0.1, 0.6));
       poses[id] = {
         yc: lerp(centerY(layout, start), centerY(layout, end), t),
@@ -226,7 +226,7 @@ function flyingPoses(
       return;
     }
 
-    const stay = peekSlot(layout, width, pos);
+    const stay = peekSlot(layout, width, pos, count);
     poses[id] = {
       yc: centerY(layout, stay),
       s: stay.s,
@@ -411,15 +411,23 @@ function ExpandedCopy({
 }
 
 export function RideClasses({ content }: { content?: ClassListContent }) {
+  /* Every class the dashboard returns gets a card; the deck is rebuilt when the count changes. */
+  const count = content?.items?.length ? content.items.length : CARDS.length;
+  return <ClassDeck key={count} content={content} count={count} />;
+}
+
+function ClassDeck({ content, count }: { content?: ClassListContent; count: number }) {
   const t = useTranslations("home.classes");
   const rtl = useLocale() === "ar";
   const deckRef = useRef<HTMLDivElement>(null);
   const [mode, setMode] = useState<Mode>("desktop");
   const [width, setWidth] = useState(1040);
-  const [order, setOrder] = useState<number[]>([0, 1, 2, 3]);
+  const [order, setOrder] = useState<number[]>(() => Array.from({ length: count }, (_, i) => i));
   const [hover, setHover] = useState(-1);
   const layout = LAYOUT[mode];
-  const [poses, setPoses] = useState<Pose[]>(() => restPoses(LAYOUT.desktop, 1040, [0, 1, 2, 3]));
+  const [poses, setPoses] = useState<Pose[]>(() =>
+    restPoses(LAYOUT.desktop, 1040, Array.from({ length: count }, (_, i) => i)),
+  );
   const [shown, setShown] = useState(false);
 
   const orderRef = useRef(order);
@@ -536,27 +544,29 @@ export function RideClasses({ content }: { content?: ClassListContent }) {
             ref={deckRef}
             className="relative w-full"
             style={{
-              height: layout.step * 3 + layout.H,
+              height: layout.step * (count - 1) + layout.H,
               opacity: shown ? 1 : 0,
               transform: shown ? "translateY(0px)" : "translateY(90px)",
               transition:
                 "opacity 1.1s cubic-bezier(0.22, 1, 0.36, 1), transform 1.1s cubic-bezier(0.22, 1, 0.36, 1)",
             }}
           >
-            {CARDS.map((card, index) => {
+            {Array.from({ length: count }, (_, index) => {
+              const card = CARDS[index % CARDS.length]!;
               const pose = poses[index];
               if (!pose) return null;
               const active = front === index;
               const item = content?.items?.[index];
-              const name = pick(item?.name, t(`items.${card.key}.name`));
-              const desc = pick(item?.description, t(`items.${card.key}.desc`));
+              const bundled = index < CARDS.length;
+              const name = pick(item?.name, bundled ? t(`items.${card.key}.name`) : "");
+              const desc = pick(item?.description, bundled ? t(`items.${card.key}.desc`) : "");
               const image = pick(item?.image, card.image);
               const faceRadius = RADIUS / pose.s;
               const lifted = hover === index && !active;
 
               return (
                 <div
-                  key={card.key}
+                  key={index}
                   role="button"
                   tabIndex={active ? -1 : 0}
                   aria-pressed={active}

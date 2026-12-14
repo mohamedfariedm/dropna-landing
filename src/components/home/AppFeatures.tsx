@@ -21,6 +21,7 @@ const phones = [
     className: "absolute top-[11.85%] left-[10.28%] hidden h-[101.4%] w-[22.5%] md:block",
     screen: "top-[2%] left-[4%] h-[96%] w-[92%] rounded-[38px]",
     radius: "rounded-[48px]",
+    cmsClassName: "absolute top-[13%] bottom-0 left-[4.6%] hidden w-[34%] md:block",
   },
   {
     key: "choose" as const,
@@ -31,6 +32,7 @@ const phones = [
     className: "absolute top-[6%] left-[37.36%] z-10 hidden h-[114%] w-[25.35%] md:block",
     screen: "top-[2%] left-[4.1%] h-[96%] w-[91.5%] rounded-[47px]",
     radius: "rounded-[60px]",
+    cmsClassName: "absolute top-[5%] bottom-0 left-[33%] z-10 hidden w-[34%] md:block",
   },
   {
     key: "book" as const,
@@ -41,6 +43,7 @@ const phones = [
     className: "absolute top-[11.85%] left-[67.22%] hidden h-[101.4%] w-[22.5%] md:block",
     screen: "top-[2%] left-[4%] h-[96%] w-[92%] rounded-[38px]",
     radius: "rounded-[48px]",
+    cmsClassName: "absolute top-[13%] bottom-0 left-[61.5%] hidden w-[34%] md:block",
   },
 ] as const;
 
@@ -142,7 +145,7 @@ export function AppFeatures({ content }: { content?: StepsShowcaseContent }) {
           {phones.map((phone) => (
             <PhoneRise
               key={phone.key}
-              className={phone.className}
+              className={cmsImage(phone.key) ? phone.cmsClassName : phone.className}
               delay={phone.phoneDelay}
               reduce={!!reduce}
               float={phone.key === "choose"}
@@ -212,7 +215,7 @@ function PhoneFrame({
   screen,
 }: {
   image: string;
-  /** Screenshot saved in the CMS: it already includes the device, so it replaces the frame. */
+  /** Screenshot saved in the CMS (the bundled screen is the fallback). */
   cmsImage?: string;
   alt: string;
   className: string;
@@ -220,9 +223,22 @@ function PhoneFrame({
   screen: string;
 }) {
   if (cmsImage) {
+    /*
+     * CMS screenshots are whole-device shots, cropped at the bottom with a soft margin
+     * around the phone (like the Framer design). The desktop slot is sized to the phone
+     * and ends at the section edge, so the shot sits on the boundary with no gap.
+     */
     return (
       <div className={className}>
-        <Image src={cmsImage} alt={alt} fill sizes="365px" className="object-contain object-top" />
+        <div className="absolute inset-0 max-md:-inset-x-[19%] max-md:bottom-auto max-md:h-[85%]">
+          <Image
+            src={cmsImage}
+            alt={alt}
+            fill
+            sizes="520px"
+            className="object-contain object-bottom max-md:object-top"
+          />
+        </div>
       </div>
     );
   }
@@ -232,7 +248,7 @@ function PhoneFrame({
         className={`absolute inset-0 border-[3px] border-white/15 bg-[#121315] shadow-[0_40px_81px_rgba(0,0,0,0.25)] ${radius}`}
       />
       <div className={`absolute overflow-hidden bg-black ${screen}`}>
-        <Image src={image} alt={alt} fill sizes="365px" className="object-cover object-top" />
+        <Image src={cmsImage || image} alt={alt} fill sizes="365px" className="object-cover object-top" />
       </div>
     </div>
   );
