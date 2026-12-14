@@ -3,10 +3,12 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
+import { findStore, pickUrl } from "@/lib/cms/helpers";
+import type { CmsStore } from "@/lib/cms/types";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
-export function DownloadDropdown() {
+export function DownloadDropdown({ stores: cmsStores }: { stores?: CmsStore[] }) {
   const t = useTranslations("common");
   const stores = useTranslations("common.footer.stores");
   const rtl = useLocale() === "ar";
@@ -71,20 +73,22 @@ export function DownloadDropdown() {
             transition={{ type: "spring", bounce: 0.2, duration: 0.3 }}
             className={cn(
               "absolute top-[calc(100%+12px)] z-50 flex w-[304px] flex-col gap-0.5 rounded-3xl border border-[rgba(34,50,25,0.08)] bg-white p-2 shadow-[0_2px_3px_rgba(22,35,27,0.08),0_24px_24px_rgba(22,35,27,0.22)]",
-              rtl ? "start-0" : "end-0",
+              // The menu's own dir is set above, so `end-0` is the left edge in Arabic and the
+              // right edge in English: it always opens toward the page, never off-screen.
+              "end-0 max-w-[calc(100vw-24px)]",
             )}
           >
             <p className="px-3 pt-2.5 pb-1 text-start font-[family-name:var(--font-display)] text-[12px] leading-[1.5] font-medium text-[#373737]">
               {t("nav.menuCaption")}
             </p>
             <StoreMenuLink
-              href={publicEnv.NEXT_PUBLIC_APP_STORE_URL || "#"}
+              href={pickUrl(findStore(cmsStores, "app-store")?.url, publicEnv.NEXT_PUBLIC_APP_STORE_URL)}
               title={stores("appStoreName")}
               subtitle={stores("appStorePrefix")}
               icon="apple"
             />
             <StoreMenuLink
-              href={publicEnv.NEXT_PUBLIC_PLAY_STORE_URL || "#"}
+              href={pickUrl(findStore(cmsStores, "google-play")?.url, publicEnv.NEXT_PUBLIC_PLAY_STORE_URL)}
               title={stores("playStoreName")}
               subtitle={stores("playStorePrefix")}
               icon="play"

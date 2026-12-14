@@ -90,7 +90,7 @@ export function FaqPage({ header, help, initial, fallback }: FaqPageProps) {
     : fallbackLinks;
 
   return (
-    <div className="bg-white">
+    <div className="bg-white" data-footer-bg="white">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{

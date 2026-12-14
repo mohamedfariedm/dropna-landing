@@ -1,5 +1,14 @@
 import { z } from "zod";
 
+/** Official Droobna store listings (used when no env / CMS link is set). */
+export const APP_STORE_LISTING = "https://apps.apple.com/in/app/droobna-customer/id6748900710";
+export const PLAY_STORE_LISTING = "https://play.google.com/store/apps/details?id=com.droob.customer";
+
+/** A store link must point at an app listing, never a bare storefront homepage. */
+function listingOr(value: string | undefined, fallback: string, marker: RegExp) {
+  return value && marker.test(value) ? value : fallback;
+}
+
 const publicSchema = z.object({
   NEXT_PUBLIC_APP_URL: z.string().url().default("http://localhost:3000"),
   NEXT_PUBLIC_API_BASE_URL: z.string().url().default("https://api.example.com"),
@@ -14,11 +23,11 @@ const publicSchema = z.object({
   NEXT_PUBLIC_APP_STORE_URL: z
     .string()
     .optional()
-    .default("https://apps.apple.com/sa/"),
+    .default(APP_STORE_LISTING),
   NEXT_PUBLIC_PLAY_STORE_URL: z
     .string()
     .optional()
-    .default("https://play.google.com/store/apps/details?id=com.droob.customer"),
+    .default(PLAY_STORE_LISTING),
   NEXT_PUBLIC_SUPPORT_EMAIL: z
     .string()
     .email()
@@ -40,8 +49,8 @@ function readPublicEnv() {
     NEXT_PUBLIC_CMS_API_URL: process.env.NEXT_PUBLIC_CMS_API_URL || undefined,
     NEXT_PUBLIC_DEFAULT_LOCALE: process.env.NEXT_PUBLIC_DEFAULT_LOCALE,
     NEXT_PUBLIC_SUPPORTED_LOCALES: process.env.NEXT_PUBLIC_SUPPORTED_LOCALES,
-    NEXT_PUBLIC_APP_STORE_URL: process.env.NEXT_PUBLIC_APP_STORE_URL,
-    NEXT_PUBLIC_PLAY_STORE_URL: process.env.NEXT_PUBLIC_PLAY_STORE_URL,
+    NEXT_PUBLIC_APP_STORE_URL: listingOr(process.env.NEXT_PUBLIC_APP_STORE_URL, APP_STORE_LISTING, /\/app\/.*id\d+/),
+    NEXT_PUBLIC_PLAY_STORE_URL: listingOr(process.env.NEXT_PUBLIC_PLAY_STORE_URL, PLAY_STORE_LISTING, /details\?id=/),
     NEXT_PUBLIC_SUPPORT_EMAIL: process.env.NEXT_PUBLIC_SUPPORT_EMAIL,
     NEXT_PUBLIC_SOCIAL_HANDLE: process.env.NEXT_PUBLIC_SOCIAL_HANDLE,
     NEXT_PUBLIC_TRANSPORT_HOTLINE: process.env.NEXT_PUBLIC_TRANSPORT_HOTLINE,

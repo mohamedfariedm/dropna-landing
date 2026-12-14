@@ -151,7 +151,7 @@ export function LegalPage({ view }: { view: LegalView }) {
   }, [view.sections]);
 
   return (
-    <div className="bg-white">
+    <div className="bg-white" data-footer-bg="white">
       <EditorialHero
         pageIndex={view.counter}
         title={view.title}
@@ -163,7 +163,7 @@ export function LegalPage({ view }: { view: LegalView }) {
           view.meta.length ? (
             <>
               {view.meta.map((line) => (
-                <p key={line}>{line}</p>
+                <p key={line} dir="auto">{line}</p>
               ))}
             </>
           ) : undefined

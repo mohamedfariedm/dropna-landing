@@ -5,6 +5,8 @@ import { useLocale, useTranslations } from "next-intl";
 import { useEffect, useRef } from "react";
 import { Logo } from "@/components/brand/Logo";
 import { Link, usePathname } from "@/i18n/navigation";
+import { findStore, pickUrl } from "@/lib/cms/helpers";
+import type { CmsStore } from "@/lib/cms/types";
 import { publicEnv } from "@/lib/env";
 import { cn } from "@/lib/utils";
 
@@ -23,11 +25,13 @@ type MobileNavProps = {
   onClose: () => void;
   /** Section currently in view on the home page (from Header). */
   activeId?: string;
+  /** Store links from the CMS global footer. */
+  stores?: CmsStore[];
 };
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-export function MobileNav({ open, onClose, activeId }: MobileNavProps) {
+export function MobileNav({ open, onClose, activeId, stores: cmsStores }: MobileNavProps) {
   const t = useTranslations("common.nav");
   const stores = useTranslations("common.footer.stores");
   const locale = useLocale();
@@ -223,7 +227,7 @@ export function MobileNav({ open, onClose, activeId }: MobileNavProps) {
             </p>
             <div className="grid grid-cols-2 gap-2">
               <StoreButton
-                href={publicEnv.NEXT_PUBLIC_APP_STORE_URL || "#"}
+                href={pickUrl(findStore(cmsStores, "app-store")?.url, publicEnv.NEXT_PUBLIC_APP_STORE_URL)}
                 prefix={stores("appStorePrefix")}
                 name={stores("appStoreName")}
                 icon="/assets/icons/stores/apple-white.svg"
@@ -231,7 +235,7 @@ export function MobileNav({ open, onClose, activeId }: MobileNavProps) {
                 h={20.167}
               />
               <StoreButton
-                href={publicEnv.NEXT_PUBLIC_PLAY_STORE_URL || "#"}
+                href={pickUrl(findStore(cmsStores, "google-play")?.url, publicEnv.NEXT_PUBLIC_PLAY_STORE_URL)}
                 prefix={stores("playStorePrefix")}
                 name={stores("playStoreName")}
                 icon="/assets/icons/stores/play-white.svg"

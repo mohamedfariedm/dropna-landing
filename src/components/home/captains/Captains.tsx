@@ -67,9 +67,8 @@ export function Captains({ content }: { content?: CaptainPlansContent }) {
       label: pick(cms?.eyebrow, t(`items.${item.key}.label`)),
       title: pick(cms?.title, t(`items.${item.key}.title`)),
       desc: pick(cms?.subtitle, t(`items.${item.key}.desc`)),
-      // Bundled screenshots stay: they are per-language @2x, the CMS ones are English-only @1x
-      // (see docs/BACKEND_CMS_MISSING_DATA.md).
-      imageSrc: locale === "en" ? item.image.en : item.image.ar,
+      // The saved CMS image wins; the bundled per-language screenshot is only the fallback.
+      imageSrc: pick(cms?.image, locale === "en" ? item.image.en : item.image.ar),
     };
   });
 

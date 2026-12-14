@@ -1,9 +1,9 @@
 "use client";
 
-import { motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import Image from "next/image";
 import { useTranslations } from "next-intl";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { WordsReveal } from "@/components/motion/WordsReveal";
 import { pick } from "@/lib/cms/helpers";
 import type { StepsShowcaseContent } from "@/lib/cms/types";
@@ -52,11 +52,10 @@ const rise = { opacity: 0, y: 160, scale: 0.96 };
 export function AppFeatures({ content }: { content?: StepsShowcaseContent }) {
   const t = useTranslations("home.app");
   const reduce = useReducedMotion();
-  /*
-   * Text comes from the CMS. The phone screens stay local: the design draws its own
-   * device frame, and the CMS images are not plain screens of the same size yet
-   * (see docs/BACKEND_CMS_MISSING_DATA.md).
-   */
+  const [mobileStep, setMobileStep] = useState<keyof typeof CMS_INDEX>("choose");
+  /* Text and screenshots come from the CMS; the bundled screens are the fallback. */
+  const cmsImage = (key: keyof typeof CMS_INDEX) =>
+    content?.items?.[CMS_INDEX[key]]?.image?.trim() || "";
   const copy = (key: keyof typeof CMS_INDEX) => {
     const item = content?.items?.[CMS_INDEX[key]];
     return {
@@ -93,23 +92,46 @@ export function AppFeatures({ content }: { content?: StepsShowcaseContent }) {
               viewport={{ once: true, amount: 0.5 }}
               transition={{ delay: phone.captionDelay, duration: 0.9, ease: EASE }}
             >
-              <h3 dir="auto" className="text-xl leading-[1.6] font-bold md:text-[22px] xl:text-2xl">{copy(phone.key).title}</h3>
-              <p dir="auto" className="text-sm leading-[1.6] text-[#edf6e8] md:text-[15px] xl:text-base">
-                {copy(phone.key).desc}
-              </p>
+              <button
+                type="button"
+                aria-pressed={mobileStep === phone.key}
+                onClick={() => setMobileStep(phone.key)}
+                className={`focus-ring flex w-full cursor-pointer flex-col items-center rounded-2xl px-3 py-2 text-center transition-opacity duration-300 md:pointer-events-none md:cursor-default md:p-0 md:opacity-100 ${
+                  mobileStep === phone.key ? "bg-white/10 opacity-100" : "opacity-60"
+                } md:bg-transparent`}
+              >
+                <span dir="auto" className="text-xl leading-[1.6] font-bold md:text-[22px] xl:text-2xl">
+                  {copy(phone.key).title}
+                </span>
+                <span dir="auto" className="text-sm leading-[1.6] text-[#edf6e8] md:text-[15px] xl:text-base">
+                  {copy(phone.key).desc}
+                </span>
+              </button>
             </motion.div>
           ))}
         </div>
 
         <div className="relative z-10 mx-auto mt-2 -mb-[140px] h-[577px] w-[280px] md:hidden">
           <PhoneRise delay={0} reduce={!!reduce} float>
-            <PhoneFrame
-              image={phones[1].image}
-              alt={copy("choose").title}
-              radius="rounded-[60px]"
-              screen="top-[2%] left-[4.1%] h-[96%] w-[91.5%] rounded-[47px]"
-              className="absolute inset-0"
-            />
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={mobileStep}
+                className="absolute inset-0"
+                initial={reduce ? false : { opacity: 0, x: 24 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={reduce ? undefined : { opacity: 0, x: -24 }}
+                transition={{ duration: 0.25 }}
+              >
+                <PhoneFrame
+                  image={phoneByKey(mobileStep).image}
+                  cmsImage={cmsImage(mobileStep)}
+                  alt={copy(mobileStep).title}
+                  radius={phoneByKey(mobileStep).radius}
+                  screen="top-[2%] left-[4.1%] h-[96%] w-[91.5%] rounded-[47px]"
+                  className="absolute inset-0"
+                />
+              </motion.div>
+            </AnimatePresence>
           </PhoneRise>
         </div>
 
@@ -127,6 +149,7 @@ export function AppFeatures({ content }: { content?: StepsShowcaseContent }) {
             >
               <PhoneFrame
                 image={phone.image}
+                cmsImage={cmsImage(phone.key)}
                 alt={copy(phone.key).title}
                 radius={phone.radius}
                 screen={phone.screen}
@@ -176,19 +199,33 @@ function PhoneRise({
   );
 }
 
+function phoneByKey(key: keyof typeof CMS_INDEX) {
+  return phones.find((phone) => phone.key === key) ?? phones[1];
+}
+
 function PhoneFrame({
   image,
+  cmsImage,
   alt,
   className,
   radius,
   screen,
 }: {
   image: string;
+  /** Screenshot saved in the CMS: it already includes the device, so it replaces the frame. */
+  cmsImage?: string;
   alt: string;
   className: string;
   radius: string;
   screen: string;
 }) {
+  if (cmsImage) {
+    return (
+      <div className={className}>
+        <Image src={cmsImage} alt={alt} fill sizes="365px" className="object-contain object-top" />
+      </div>
+    );
+  }
   return (
     <div className={className}>
       <div

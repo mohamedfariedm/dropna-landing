@@ -95,7 +95,7 @@ export function ContactPage({ page }: { page: CmsPage | null }) {
   const teaserChips = cmsChips.length ? cmsChips : designChips;
 
   return (
-    <div className="bg-cream">
+    <div className="bg-cream" data-footer-bg="cream">
       <EditorialHero
         pageIndex={pick(header?.counter, t("pageIndex"))}
         title={pick(header?.title, t("hero.title"))}
@@ -105,10 +105,10 @@ export function ContactPage({ page }: { page: CmsPage | null }) {
         homeHref={pick(header?.homeUrl, "/")}
         meta={
           <>
-            <a href={`mailto:${email}`} className="hover:text-white">
+            <a href={`mailto:${email}`} dir="auto" className="hover:text-white">
               {email}
             </a>
-            <p>{social}</p>
+            <p dir="auto">{social}</p>
           </>
         }
       />

@@ -11,27 +11,27 @@ import {
 } from "motion/react";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
-const sections = [
-  { id: "home", labelKey: "hero.sectionLabel" },
-  { id: "app", labelKey: "app.sectionLabel" },
-  { id: "services", labelKey: "services.sectionLabel" },
-  { id: "classes", labelKey: "classes.sectionLabel" },
-  { id: "features", labelKey: "features.sectionLabel" },
-  { id: "payment", labelKey: "features.pay.sectionLabel" },
-  { id: "captains", labelKey: "captains.sectionLabel" },
-  { id: "download", labelKey: "download.sectionLabel" },
-] as const;
+export type ScrubberLabelKey =
+  | "hero.sectionLabel"
+  | "app.sectionLabel"
+  | "services.sectionLabel"
+  | "classes.sectionLabel"
+  | "features.sectionLabel"
+  | "features.pay.sectionLabel"
+  | "captains.sectionLabel"
+  | "download.sectionLabel";
+
+export type ScrubberSection = { id: string; labelKey: ScrubberLabelKey };
 
 const WHEEL_SPEED = 0.55;
 const SMOOTHNESS = 0.07;
 const SECTION_OFFSET = 100;
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-type SectionId = (typeof sections)[number]["id"];
-type LabelKey = (typeof sections)[number]["labelKey"];
-
 type SectionScrubberProps = {
-  labels: Record<LabelKey, string>;
+  labels: Record<ScrubberLabelKey, string>;
+  /** Visible sections in the order they are rendered on the page (from the CMS). */
+  sections: readonly ScrubberSection[];
 };
 
 function clamp(value: number, min: number, max: number) {
@@ -48,7 +48,7 @@ function compactSnapshot() {
   return window.matchMedia("(max-width: 1199.98px)").matches;
 }
 
-export function SectionScrubber({ labels }: SectionScrubberProps) {
+export function SectionScrubber({ labels, sections }: SectionScrubberProps) {
   const reduce = useReducedMotion();
   const compact = useSyncExternalStore(subscribeCompact, compactSnapshot, () => false);
   const progress = useMotionValue(0);
@@ -73,6 +73,7 @@ export function SectionScrubber({ labels }: SectionScrubberProps) {
     let frame = 0;
     let lastY = window.scrollY;
     const count = sections.length;
+    if (count < 2) return;
 
     const update = () => {
       frame = 0;
@@ -130,7 +131,7 @@ export function SectionScrubber({ labels }: SectionScrubberProps) {
       window.removeEventListener("resize", measure);
       observer.disconnect();
     };
-  }, [progress]);
+  }, [progress, sections]);
 
   useEffect(() => {
     if (reduce) return;
@@ -192,10 +193,15 @@ export function SectionScrubber({ labels }: SectionScrubberProps) {
     };
   }, [reduce]);
 
-  function goTo(id: SectionId) {
+  function goTo(id: string) {
     const index = sections.findIndex((section) => section.id === id);
-    const target = stopsRef.current[index];
-    if (target === undefined) return;
+    const stop = stopsRef.current[index];
+    if (stop === undefined) return;
+    // Land a hair past the boundary so the fractional scroll position can never
+    // leave the previous section active (and its label showing).
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    const target = index === 0 ? 0 : Math.min(Math.ceil(stop) + 2, max);
+    setActiveIndex(index);
 
     cancelScrollRef.current?.();
     const html = document.documentElement;
@@ -203,19 +209,19 @@ export function SectionScrubber({ labels }: SectionScrubberProps) {
     html.style.scrollBehavior = "auto";
     let controls: { stop: () => void } | null = null;
     let finished = false;
-    const stop = () => {
+    const finish = () => {
       if (finished) return;
       finished = true;
       controls?.stop();
       html.style.scrollBehavior = previous;
-      if (cancelScrollRef.current === stop) cancelScrollRef.current = null;
+      if (cancelScrollRef.current === finish) cancelScrollRef.current = null;
     };
-    cancelScrollRef.current = stop;
+    cancelScrollRef.current = finish;
     controls = animate(window.scrollY, target, {
       duration: reduce ? 0 : 1.6,
       ease: EASE,
       onUpdate: (value) => window.scrollTo(0, value),
-      onComplete: stop,
+      onComplete: finish,
     });
   }
 
@@ -225,6 +231,8 @@ export function SectionScrubber({ labels }: SectionScrubberProps) {
 
   const labelIndex = hoverIndex >= 0 ? hoverIndex : activeIndex;
   const labelKey = sections[labelIndex]?.labelKey ?? "hero.sectionLabel";
+
+  if (sections.length < 2) return null;
 
   return (
     <div className="pointer-events-none fixed top-0 right-0 z-40 h-screen w-[180px]">

@@ -13,7 +13,7 @@ const EASE = [0.22, 1, 0.36, 1] as const;
  * Grid is dir="ltr"; `side` is the visual column, used for the Framer slide-in direction.
  * Slots are listed in the CMS item order (driver, promo, share, places).
  */
-const cards = [
+const cards: (FeatureCard & { key: "driver" | "promo" | "share" | "places" })[] = [
   {
     key: "driver" as const,
     icon: "/assets/home/icons/driver.svg",
@@ -44,10 +44,31 @@ const cards = [
   },
 ];
 
+type FeatureCard = {
+  key: string;
+  icon: string;
+  side: "left" | "right";
+  delay: number;
+  className: string;
+};
+
 export function SafetyFeatures({ content }: { content?: FeatureGridContent }) {
   const t = useTranslations("home.features");
   const reduce = useReducedMotion();
   const title = pick(content?.title, t("title"));
+  /* Every item saved in the CMS is shown: the four designed slots first, then any extra
+     items flow into additional rows below. */
+  const extra = Math.max(0, (content?.items?.length ?? 0) - cards.length);
+  const allCards: FeatureCard[] = [
+    ...cards,
+    ...Array.from({ length: extra }, (_, n) => ({
+      key: `extra-${n}`,
+      icon: "/assets/home/icons/driver.svg",
+      side: n % 2 === 0 ? ("left" as const) : ("right" as const),
+      delay: 0.1,
+      className: "order-6",
+    })),
+  ];
 
   return (
     <section
@@ -62,9 +83,9 @@ export function SafetyFeatures({ content }: { content?: FeatureGridContent }) {
 
         <div
           dir="ltr"
-          className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3 xl:grid-rows-[240px_240px] xl:gap-x-[25px] xl:gap-y-6"
+          className="grid grid-cols-1 gap-3.5 md:grid-cols-2 md:gap-4 xl:grid-cols-3 xl:grid-rows-[240px_240px] xl:auto-rows-[240px] xl:gap-x-[25px] xl:gap-y-6"
         >
-          {cards.map((card, i) => {
+          {allCards.map((card, i) => {
             const item = content?.items?.[i];
             return (
             <motion.div
@@ -89,10 +110,10 @@ export function SafetyFeatures({ content }: { content?: FeatureGridContent }) {
                   />
                 </span>
                 <h3 className="text-xl leading-[1.5] font-bold md:text-[22px] xl:text-2xl">
-                  {pick(item?.title, t(`items.${card.key}.title`))}
+                  {pick(item?.title, isDesignKey(card.key) ? t(`items.${card.key}.title`) : "")}
                 </h3>
                 <p className="mt-1 text-sm leading-[1.6] text-[#c3e2b1] md:mt-2 md:text-[15px] xl:text-base">
-                  {pick(item?.subtitle, t(`items.${card.key}.desc`))}
+                  {pick(item?.subtitle, isDesignKey(card.key) ? t(`items.${card.key}.desc`) : "")}
                 </p>
               </article>
             </motion.div>
@@ -118,4 +139,7 @@ export function SafetyFeatures({ content }: { content?: FeatureGridContent }) {
       </div>
     </section>
   );
+}
+function isDesignKey(key: string): key is "driver" | "promo" | "share" | "places" {
+  return cards.some((card) => card.key === key);
 }

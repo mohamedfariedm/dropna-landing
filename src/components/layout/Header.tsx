@@ -7,6 +7,7 @@ import { Logo } from "@/components/brand/Logo";
 import { DownloadDropdown } from "@/components/layout/DownloadDropdown";
 import { MobileNav } from "@/components/layout/MobileNav";
 import { Link, usePathname } from "@/i18n/navigation";
+import type { CmsStore } from "@/lib/cms/types";
 import { cn } from "@/lib/utils";
 
 function subscribeScroll(cb: () => void) {
@@ -23,7 +24,7 @@ const navItems = [
   { href: "/contact", key: "contact" as const, id: null },
 ];
 
-export function Header() {
+export function Header({ stores }: { stores?: CmsStore[] }) {
   const t = useTranslations("common.nav");
   const locale = useLocale();
   const pathname = usePathname();
@@ -136,7 +137,7 @@ export function Header() {
                 {t("language")}
               </Link>
               <div className="hidden lg:block">
-                <DownloadDropdown />
+                <DownloadDropdown stores={stores} />
               </div>
               {/* Figma Download pill: lime, h40, px16, 14px semibold */}
               <Link
@@ -175,6 +176,7 @@ export function Header() {
         open={open}
         onClose={closeMenu}
         activeId={activeId}
+        stores={stores}
       />
     </>
   );

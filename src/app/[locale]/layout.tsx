@@ -7,6 +7,9 @@ import { CustomCursor } from "@/components/cursor/CustomCursor";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { AppProviders } from "@/components/providers/AppProviders";
+import { getCmsPage } from "@/lib/cms/api";
+import { findSection } from "@/lib/cms/helpers";
+import type { FooterContent } from "@/lib/cms/types";
 import { routing, type AppLocale } from "@/i18n/routing";
 import "../globals.css";
 
@@ -46,6 +49,7 @@ export default async function LocaleLayout({
 
   setRequestLocale(locale);
   const messages = await getMessages();
+  const footer = findSection<FooterContent>(await getCmsPage("global", locale as AppLocale), "footer");
   const dir = locale === "ar" ? "rtl" : "ltr";
 
   return (
@@ -58,8 +62,8 @@ export default async function LocaleLayout({
         <NextIntlClientProvider messages={messages}>
           <AppProviders>
             <CustomCursor />
-            <Header />
-            <main className="flex-1">{children}</main>
+            <Header stores={footer?.stores} />
+            <main className="flex-1 overflow-x-clip">{children}</main>
             <Footer />
           </AppProviders>
         </NextIntlClientProvider>

@@ -3,7 +3,7 @@
 import { useMutation } from "@tanstack/react-query";
 import Image from "next/image";
 import { useLocale, useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SmartLink } from "@/components/ui/SmartLink";
 import { CmsError, postCmsContact } from "@/lib/cms/api";
 import { pick, pickUrl } from "@/lib/cms/helpers";
@@ -21,6 +21,29 @@ const fallbackTopics = [
 
 type FieldName = "name" | "phone" | "email" | "topic" | "message" | "acceptedPrivacy";
 
+const EMPTY_VALUES = {
+  name: "",
+  phone: "",
+  email: "",
+  topic: "",
+  message: "",
+  acceptedPrivacy: false,
+};
+type FormValues = typeof EMPTY_VALUES;
+
+/** Entered data survives language switches and visits to the Privacy Policy. */
+const DRAFT_KEY = "droobna:contact-draft";
+
+/** Arabic-Indic (٠-٩) and Persian (۰-۹) digits → 0-9. */
+function normalizeDigits(value: string) {
+  return value
+    .replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+/** Field order, used to focus the first invalid one. */
+const FIELD_ORDER: FieldName[] = ["name", "phone", "email", "topic", "message", "acceptedPrivacy"];
+
 /** `5XXXXXXXX`, `05…`, `9665…`, `+9665…`, `009665…`; spaces ignored (same rule as the API). */
 const SAUDI_MOBILE = /^(?:\+966|00966|966|0)?(5\d{8})$/;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -30,6 +53,46 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
   const locale = useLocale() as CmsLocale;
   const [errors, setErrors] = useState<Partial<Record<FieldName, string>>>({});
   const [successMessage, setSuccessMessage] = useState("");
+  const [values, setValues] = useState<FormValues>(EMPTY_VALUES);
+  const [restored, setRestored] = useState(false);
+  const formRef = useRef<HTMLFormElement>(null);
+
+  // Restore the draft after hydration (sessionStorage is not available on the server).
+  useEffect(() => {
+    try {
+      const saved = window.sessionStorage.getItem(DRAFT_KEY);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- one-time client restore
+      if (saved) setValues({ ...EMPTY_VALUES, ...(JSON.parse(saved) as Partial<FormValues>) });
+    } catch {
+      /* storage blocked: the form simply starts empty */
+    }
+    setRestored(true);
+  }, []);
+
+  useEffect(() => {
+    if (!restored) return;
+    try {
+      window.sessionStorage.setItem(DRAFT_KEY, JSON.stringify(values));
+    } catch {
+      /* ignore */
+    }
+  }, [values, restored]);
+
+  /** Update a field and clear its error as soon as the user corrects it. */
+  function setField<K extends FieldName>(field: K, value: FormValues[K]) {
+    setValues((current) => ({ ...current, [field]: value }));
+    setErrors((current) => {
+      if (!current[field]) return current;
+      const rest = { ...current };
+      delete rest[field];
+      return rest;
+    });
+  }
+
+  function focusField(field: FieldName) {
+    const el = formRef.current?.elements.namedItem(field);
+    if (el instanceof HTMLElement) el.focus();
+  }
 
   const mutation = useMutation({
     mutationFn: (body: ContactRequest) => postCmsContact(body, locale),
@@ -45,18 +108,16 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
 
   async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    const formEl = e.currentTarget;
     setErrors({});
     setSuccessMessage("");
     mutation.reset();
 
-    const form = new FormData(formEl);
-    const name = String(form.get("name") || "").trim();
-    const phoneRaw = String(form.get("phone") || "").replace(/\s+/g, "");
-    const email = String(form.get("email") || "").trim();
-    const topic = String(form.get("topic") || "");
-    const message = String(form.get("message") || "").trim();
-    const acceptedPrivacy = form.get("acceptedPrivacy") === "on";
+    const name = values.name.trim();
+    const phoneRaw = normalizeDigits(values.phone).replace(/[\s\-()]+/g, "");
+    const email = values.email.trim();
+    const topic = values.topic;
+    const message = values.message.trim();
+    const acceptedPrivacy = values.acceptedPrivacy;
 
     const next: Partial<Record<FieldName, string>> = {};
     if (name.length < 2 || name.length > 100) next.name = t("errors.name");
@@ -69,6 +130,8 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
 
     if (Object.keys(next).length) {
       setErrors(next);
+      const first = FIELD_ORDER.find((field) => next[field]);
+      if (first) requestAnimationFrame(() => focusField(first));
       return;
     }
 
@@ -82,7 +145,12 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
         acceptedPrivacy: true,
       });
       setSuccessMessage(pick(result.message, t("success")));
-      formEl.reset();
+      setValues(EMPTY_VALUES);
+      try {
+        window.sessionStorage.removeItem(DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
     } catch (error) {
       // 400: the API names the invalid fields (`data.fields`); mark each of them.
       // Its full message (already in the page language) is shown under the form.
@@ -111,6 +179,8 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
           });
         }
         setErrors(fieldErrors);
+        const first = FIELD_ORDER.find((field) => fieldErrors[field]);
+        if (first) requestAnimationFrame(() => focusField(first));
       }
     }
   }
@@ -123,6 +193,14 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
         ? apiError.message
         : t("error");
 
+  const errorId = (field: FieldName) => `contact-error-${field}`;
+  /** Ties each control to its error text for screen readers. */
+  const a11y = (field: FieldName) => ({
+    id: `contact-${field}`,
+    "aria-invalid": errors[field] ? (true as const) : undefined,
+    "aria-describedby": errors[field] ? errorId(field) : undefined,
+  });
+
   /* Figma Web/Field: 16px Regular, h56, radius 16, px 18 */
   const fieldClass =
     "focus-ring h-14 w-full min-w-0 max-w-full rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-4 text-[16px] font-normal leading-[1.6] text-[#1f1f1f] outline-none transition placeholder:text-[#8A9484] focus:ring-2 focus:ring-forest/20 sm:px-[18px]";
@@ -131,14 +209,18 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
 
   return (
     <form
+      ref={formRef}
       onSubmit={onSubmit}
       className="flex w-full min-w-0 max-w-full flex-col gap-5 sm:gap-6"
       noValidate
     >
       <div className="grid w-full min-w-0 grid-cols-1 gap-[18px] sm:grid-cols-2 sm:gap-x-5 sm:gap-y-6">
-        <Field label={pick(content?.nameLabel, t("fullName"))} error={errors.name}>
+        <Field label={pick(content?.nameLabel, t("fullName"))} error={errors.name} field="name">
           <input
             name="name"
+            value={values.name}
+            onChange={(e) => setField("name", e.target.value)}
+            {...a11y("name")}
             required
             maxLength={100}
             autoComplete="name"
@@ -146,7 +228,7 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
             className={fieldClass}
           />
         </Field>
-        <Field label={pick(content?.phoneLabel, t("phone"))} error={errors.phone}>
+        <Field label={pick(content?.phoneLabel, t("phone"))} error={errors.phone} field="phone">
           <div
             dir="ltr"
             className="flex h-14 w-full min-w-0 max-w-full items-center gap-2.5 overflow-hidden rounded-2xl border border-[#dce4d6] bg-[#F6F8F5] px-4 sm:px-[18px]"
@@ -157,6 +239,9 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
             <span className="h-6 w-px shrink-0 bg-[#dce4d6]" aria-hidden />
             <input
               name="phone"
+              value={values.phone}
+              onChange={(e) => setField("phone", normalizeDigits(e.target.value))}
+              {...a11y("phone")}
               inputMode="tel"
               autoComplete="tel-national"
               required
@@ -165,9 +250,12 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
             />
           </div>
         </Field>
-        <Field label={pick(content?.emailLabel, t("email"))} error={errors.email}>
+        <Field label={pick(content?.emailLabel, t("email"))} error={errors.email} field="email">
           <input
             name="email"
+            value={values.email}
+            onChange={(e) => setField("email", e.target.value)}
+            {...a11y("email")}
             type="email"
             required
             maxLength={254}
@@ -177,13 +265,15 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
             dir="ltr"
           />
         </Field>
-        <Field label={pick(content?.topicLabel, t("inquiryType"))} error={errors.topic}>
+        <Field label={pick(content?.topicLabel, t("inquiryType"))} error={errors.topic} field="topic">
           <div className="relative w-full min-w-0 max-w-full">
             <select
               name="topic"
               required
+              value={values.topic}
+              onChange={(e) => setField("topic", e.target.value)}
+              {...a11y("topic")}
               className={cn(fieldClass, "appearance-none pe-11")}
-              defaultValue=""
             >
               <option value="" disabled>
                 {pick(content?.topicPlaceholder, t("inquiryPlaceholder"))}
@@ -218,9 +308,12 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
         </Field>
       </div>
 
-      <Field label={pick(content?.messageLabel, t("message"))} error={errors.message}>
+      <Field label={pick(content?.messageLabel, t("message"))} error={errors.message} field="message">
         <textarea
           name="message"
+          value={values.message}
+          onChange={(e) => setField("message", e.target.value)}
+          {...a11y("message")}
           required
           rows={5}
           maxLength={2000}
@@ -233,6 +326,9 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
         <input
           type="checkbox"
           name="acceptedPrivacy"
+          checked={values.acceptedPrivacy}
+          onChange={(e) => setField("acceptedPrivacy", e.target.checked)}
+          {...a11y("acceptedPrivacy")}
           required
           className="mt-0.5 size-[22px] shrink-0 rounded-[7px] border-[1.5px] border-[#b9c6b1] accent-forest sm:mt-0"
         />
@@ -265,7 +361,9 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
         </span>
       </label>
       {errors.acceptedPrivacy ? (
-        <p className="text-sm text-red-700">{errors.acceptedPrivacy}</p>
+        <p id={errorId("acceptedPrivacy")} role="alert" className="text-sm text-red-700">
+          {errors.acceptedPrivacy}
+        </p>
       ) : null}
 
       <div className="hidden h-px w-full bg-[rgba(34,50,25,0.08)] sm:block" />
@@ -314,10 +412,12 @@ export function ContactForm({ content }: { content?: ContactFormContent }) {
 function Field({
   label,
   error,
+  field,
   children,
 }: {
   label: string;
   error?: string;
+  field: FieldName;
   children: React.ReactNode;
 }) {
   return (
@@ -327,7 +427,11 @@ function Field({
         {label}
       </span>
       {children}
-      {error ? <span className="block text-xs text-red-700">{error}</span> : null}
+      {error ? (
+        <span id={`contact-error-${field}`} role="alert" className="block text-xs text-red-700">
+          {error}
+        </span>
+      ) : null}
     </label>
   );
 }

@@ -51,6 +51,10 @@ html[lang="en"] {
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 6.5rem;
+  /* Off-screen entrance animations and decorative lines must never widen the page
+     (the mobile layout viewport grows with any horizontal overflow). `clip` keeps
+     position: sticky working, unlike `hidden`. */
+  overflow-x: clip;
 }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -62,6 +66,8 @@ html {
 body {
   margin: 0;
   min-height: 100%;
+  max-width: 100%;
+  overflow-x: clip;
   background: var(--color-forest);
   color: var(--color-ink);
   font-family: var(--font-display), var(--font-body), system-ui, sans-serif;
@@ -116,6 +122,17 @@ select {
 
 ::selection {
   background: color-mix(in oklab, var(--color-lime) 40%, white);
+}
+
+/* Colour behind the footer's rounded top corners = the colour of the page above it. */
+.footer-backdrop {
+  background: var(--color-forest);
+}
+body:has([data-footer-bg="white"]) .footer-backdrop {
+  background: #fff;
+}
+body:has([data-footer-bg="cream"]) .footer-backdrop {
+  background: var(--color-cream);
 }
 
 .shell {

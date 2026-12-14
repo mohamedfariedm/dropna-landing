@@ -69,6 +69,7 @@ export async function Footer() {
       : t("footer.cr");
 
   return (
+    <div className="footer-backdrop">
     <footer className="rounded-t-[40px] bg-[#1f1f1f] px-5 pt-16 pb-10 text-white min-[1200px]:px-20 min-[1200px]:pt-20">
       <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-10">
         <div className="flex flex-col gap-10 min-[1200px]:flex-row min-[1200px]:items-start min-[1200px]:justify-between">
@@ -121,5 +122,6 @@ export async function Footer() {
         </div>
       </div>
     </footer>
+    </div>
   );
 }

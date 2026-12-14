@@ -29,12 +29,26 @@ const RENDERERS: Record<string, (content: any) => ReactNode> = {
 /** Design order of the home sections. */
 const DESIGN_ORDER = Object.keys(RENDERERS);
 
+/** Vertical-navigation marker (anchor id + label key) for each section type. */
+const MARKERS = {
+  hero: { id: "home", labelKey: "hero.sectionLabel" },
+  "steps-showcase": { id: "app", labelKey: "app.sectionLabel" },
+  "service-cards": { id: "services", labelKey: "services.sectionLabel" },
+  "class-list": { id: "classes", labelKey: "classes.sectionLabel" },
+  "feature-grid": { id: "features", labelKey: "features.sectionLabel" },
+  "payment-methods": { id: "payment", labelKey: "features.pay.sectionLabel" },
+  "captain-plans": { id: "captains", labelKey: "captains.sectionLabel" },
+  "app-download": { id: "download", labelKey: "download.sectionLabel" },
+} as const;
+
 /**
- * CMS sections in CMS order (unknown types skipped). Any design section the CMS
- * does not send yet is filled from the design, next to its design neighbour.
+ * The CMS is the source of truth for which sections exist and in what order: a
+ * hidden section stays hidden. Only when the CMS is unreachable (no page at all)
+ * do we render the bundled design, in design order.
  */
 function withDesignSections(page: CmsPage | null): CmsSection[] {
   const result = (page?.sections ?? []).filter((section) => section.type in RENDERERS);
+  if (page) return result;
   DESIGN_ORDER.forEach((type, index) => {
     if (result.some((section) => section.type === type)) return;
     const previous = DESIGN_ORDER[index - 1];
@@ -64,10 +78,16 @@ export function HomePage({ page }: { page: CmsPage | null }) {
     "download.sectionLabel": t("download.sectionLabel"),
   } as const;
 
+  const rendered = withDesignSections(page);
+  const markers = rendered.flatMap((section) => {
+    const marker = MARKERS[section.type as keyof typeof MARKERS];
+    return marker ? [marker] : [];
+  });
+
   return (
     <>
-      <SectionScrubber labels={labels} />
-      {withDesignSections(page).map((section) => {
+      <SectionScrubber labels={labels} sections={markers} />
+      {rendered.map((section) => {
         const render = RENDERERS[section.type];
         return render ? <Fragment key={section.id}>{render(section.content)}</Fragment> : null;
       })}

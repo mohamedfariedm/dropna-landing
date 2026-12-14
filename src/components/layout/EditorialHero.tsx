@@ -93,10 +93,13 @@ export function EditorialHero({
             )}
             {endSlot ? (
               <div
+                dir={bottomEnd ? undefined : "ltr"}
                 className={
                   bottomEnd
                     ? "w-full shrink-0 min-[1200px]:max-w-[600px]"
-                    : "space-y-[7px] font-[family-name:var(--font-display)] text-[14px] leading-[1.6] text-white"
+                    : // Meta lines share one physical left edge in both languages; each line keeps its own
+                      // text direction (dir="auto" on the line) so Arabic and Latin both read correctly.
+                      "flex flex-col items-start gap-[7px] text-left font-[family-name:var(--font-display)] text-[14px] leading-[1.6] text-white"
                 }
               >
                 {endSlot}
